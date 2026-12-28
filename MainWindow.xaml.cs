@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -63,6 +64,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private bool _isLoading;
     private Storyboard? _spinnerStoryboard;
 
+    // Floating mode chrome auto-hide
+    private bool _floatingChromeVisible;
+    private readonly DispatcherTimer _floatingHideTimer;
+    private bool _floatingDragStarted;
+    private bool _floatingDidDrag;
+    private Point _floatingDragStartPoint;
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public MainWindow()
@@ -113,6 +121,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         Storyboard.SetTarget(spinnerRotate, LoadingSpinnerRotate);
         Storyboard.SetTargetProperty(spinnerRotate, new PropertyPath(RotateTransform.AngleProperty));
         _spinnerStoryboard.Children.Add(spinnerRotate);
+
+        // Floating mode chrome auto-hide timer (~2.5s idle)
+        _floatingHideTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(2500)
+        };
+        _floatingHideTimer.Tick += FloatingHideTimer_Tick;
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -276,11 +291,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (IsFloatingMode)
         {
             ApplyFloatingSize();
+            ApplyFloatingLayout();
+            ShowFloatingChrome();
         }
         else
         {
             Width = _desktopWidth;
             Height = _desktopHeight;
+            ApplyDesktopLayout();
+            HideFloatingChrome();
         }
 
         // Reapply fade opacity for the new layout
@@ -302,6 +321,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     /// </summary>
     private Size GetChromeSize()
     {
+        // In floating mode the window tightly wraps the video: no chrome, no margins.
+        if (IsFloatingMode)
+        {
+            return new Size(0, 0);
+        }
+
         UpdateLayout();
         return new Size(
             Math.Max(0, ActualWidth - VideoContainer.ActualWidth),
@@ -310,6 +335,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     /// <summary>
     /// Calculates the floating window size so the video area matches the video's shape.
+    /// In floating mode the window tightly wraps the video with no extra chrome.
     /// </summary>
     private Size CalculateFloatingSize()
     {
@@ -319,14 +345,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         var aspectRatio = _videoWidth / _videoHeight;
-        var chrome = GetChromeSize();
 
         // Fit inside a 480 x 420 box, then grow if the window would be too narrow
         var contentWidth = Math.Min(480, 420 * aspectRatio);
-        contentWidth = Math.Max(contentWidth, MinWidth - chrome.Width);
+        contentWidth = Math.Max(contentWidth, MinWidth);
         var contentHeight = contentWidth / aspectRatio;
 
-        var maxHeight = SystemParameters.WorkArea.Height * 0.85 - chrome.Height;
+        var maxHeight = SystemParameters.WorkArea.Height * 0.85;
         if (contentHeight > maxHeight)
         {
             contentHeight = maxHeight;
@@ -334,8 +359,51 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         return new Size(
-            Math.Max(MinWidth, contentWidth + chrome.Width),
-            Math.Max(MinHeight, contentHeight + chrome.Height));
+            Math.Max(MinWidth, contentWidth),
+            Math.Max(MinHeight, contentHeight));
+    }
+
+    /// <summary>
+    /// Applies tight floating layout: zero margins/padding/borders, CaptionHeight=0.
+    /// </summary>
+    private void ApplyFloatingLayout()
+    {
+        // Zero out window frame chrome in floating mode
+        WindowFrame.BorderThickness = new Thickness(0);
+        WindowFrame.Padding = new Thickness(0);
+        WindowFrame.Margin = new Thickness(0);
+        WindowFrame.CornerRadius = new CornerRadius(0);
+
+        // Zero out root grid margin
+        RootGrid.Margin = new Thickness(0);
+
+        // Zero out VideoContainer margin
+        VideoContainer.Margin = new Thickness(0);
+
+        // Collapse top bar row content in floating mode (TopBar is already collapsed via DataTrigger)
+        // Footer is already collapsed via DesktopOnly style
+
+        // Set WindowChrome CaptionHeight to 0 so top 42px of video doesn't swallow clicks
+        var chrome = WindowChrome.GetWindowChrome(this);
+        chrome.CaptionHeight = 0;
+    }
+
+    /// <summary>
+    /// Restores desktop layout: margins, borders, CaptionHeight=42.
+    /// </summary>
+    private void ApplyDesktopLayout()
+    {
+        WindowFrame.BorderThickness = new Thickness(0);
+        WindowFrame.Padding = new Thickness(0);
+        WindowFrame.Margin = new Thickness(0);
+        WindowFrame.CornerRadius = new CornerRadius(16);
+
+        RootGrid.Margin = new Thickness(20, 0, 20, 16);
+
+        VideoContainer.Margin = new Thickness(0);
+
+        var chrome = WindowChrome.GetWindowChrome(this);
+        chrome.CaptionHeight = 42;
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
@@ -352,9 +420,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         VideoPlayer.Visibility = Visibility.Collapsed;
         ControlBar.Visibility = Visibility.Collapsed;
         CenterPlayOverlay.Visibility = Visibility.Collapsed;
+        FloatingTopBar.Visibility = Visibility.Collapsed;
+        FloatingTopBar.IsHitTestVisible = false;
         _autoHideTimer.Stop();
+        _floatingHideTimer.Stop();
         _positionUpdateTimer.Stop();
         _isPlaying = false;
+        Cursor = Cursors.Arrow;
     }
 
     private void ShowPlayerState()
@@ -364,7 +436,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         VideoPlayer.Visibility = Visibility.Visible;
         ErrorText.Visibility = Visibility.Collapsed;
         CenterPlayOverlay.Visibility = Visibility.Collapsed;
-        ShowControls();
+        if (IsFloatingMode)
+        {
+            ShowFloatingChrome();
+        }
+        else
+        {
+            ShowControls();
+        }
         _positionUpdateTimer.Start();
         UpdatePlayPauseButton();
     }
@@ -535,7 +614,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         UpdatePlayPauseButton();
-        ShowControls();
+        if (IsFloatingMode)
+        {
+            ShowFloatingChrome();
+        }
+        else
+        {
+            ShowControls();
+        }
     }
 
     private void Stop_Click(object sender, RoutedEventArgs e)
@@ -551,7 +637,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SetTimeline(0);
         _isPlaying = false;
         UpdatePlayPauseButton();
-        ShowControls();
+        if (IsFloatingMode)
+        {
+            ShowFloatingChrome();
+        }
+        else
+        {
+            ShowControls();
+        }
     }
 
     private void VideoPlayer_MediaFailed(object sender, ExceptionRoutedEventArgs e)
@@ -579,7 +672,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         VideoPlayer.Position = TimeSpan.FromSeconds(e.NewValue);
         CurrentTimeText.Text = FormatTime(e.NewValue);
-        ShowControls();
+        if (IsFloatingMode)
+        {
+            ShowFloatingChrome();
+        }
+        else
+        {
+            ShowControls();
+        }
     }
 
     // ---- Volume / Mute ----
@@ -777,23 +877,45 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void VideoContainer_MouseEnter(object sender, MouseEventArgs e)
     {
-        ShowControls();
+        if (IsFloatingMode)
+        {
+            ShowFloatingChrome();
+        }
+        else
+        {
+            ShowControls();
+        }
     }
 
     private void VideoContainer_MouseLeave(object sender, MouseEventArgs e)
     {
-        _autoHideTimer.Start();
+        if (IsFloatingMode)
+        {
+            _floatingHideTimer.Start();
+        }
+        else
+        {
+            _autoHideTimer.Start();
+        }
     }
 
     private void VideoContainer_MouseMove(object sender, MouseEventArgs e)
     {
-        ShowControls();
+        if (IsFloatingMode)
+        {
+            ShowFloatingChrome();
+        }
+        else
+        {
+            ShowControls();
+        }
     }
 
     private void VideoContainer_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         // Toggle play/pause when clicking the video area, but not the control bar
-        if (!ControlBar.IsMouseOver)
+        // In floating mode, drag-to-move takes precedence (handled in PreviewMouseLeftButtonDown)
+        if (!ControlBar.IsMouseOver && !_floatingDidDrag)
         {
             PlayPause_Click(sender, e);
         }
@@ -801,6 +923,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void ShowControls()
     {
+        if (IsFloatingMode) return;
+
         // Remove the fade animation, otherwise it keeps holding Opacity at 0
         ControlBar.BeginAnimation(OpacityProperty, null);
         ControlBar.Opacity = 1;
@@ -811,6 +935,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void HideControls()
     {
+        if (IsFloatingMode) return;
+
         // Keep controls visible while paused or while the mouse is on them
         if (!IsLoaded || VideoPlayer.Source == null || !_isPlaying || ControlBar.IsMouseOver) return;
 
@@ -832,8 +958,153 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void AutoHideTimer_Tick(object? sender, EventArgs e)
     {
-        HideControls();
+        if (IsFloatingMode)
+        {
+            HideFloatingChrome();
+        }
+        else
+        {
+            HideControls();
+        }
         if (!ControlBar.IsMouseOver) _autoHideTimer.Stop();
+    }
+
+    // ---- Floating mode chrome auto-hide ----
+
+    private void ShowFloatingChrome()
+    {
+        if (!IsFloatingMode) return;
+
+        _floatingHideTimer.Stop();
+
+        // Fade in FloatingTopBar and ControlBar
+        FloatingTopBar.BeginAnimation(OpacityProperty, null);
+        FloatingTopBar.Opacity = 1;
+        FloatingTopBar.Visibility = Visibility.Visible;
+        FloatingTopBar.IsHitTestVisible = true;
+
+        ControlBar.BeginAnimation(OpacityProperty, null);
+        ControlBar.Opacity = 1;
+        ControlBar.Visibility = Visibility.Visible;
+        ControlBar.IsHitTestVisible = true;
+
+        _floatingChromeVisible = true;
+
+        // Center play overlay follows existing paused logic
+        if (!_isPlaying)
+        {
+            CenterPlayOverlay.Visibility = Visibility.Visible;
+        }
+
+        Cursor = Cursors.Arrow;
+
+        // Start hide timer
+        _floatingHideTimer.Start();
+    }
+
+    private void HideFloatingChrome()
+    {
+        if (!IsFloatingMode) return;
+
+        var fadeOut = new DoubleAnimation
+        {
+            From = 1,
+            To = 0,
+            Duration = TimeSpan.FromMilliseconds(200)
+        };
+        fadeOut.Completed += (s, _) =>
+        {
+            if (FloatingTopBar.Opacity == 0)
+            {
+                FloatingTopBar.Visibility = Visibility.Collapsed;
+                FloatingTopBar.IsHitTestVisible = false;
+            }
+            if (ControlBar.Opacity == 0)
+            {
+                ControlBar.Visibility = Visibility.Collapsed;
+                ControlBar.IsHitTestVisible = false;
+            }
+            CenterPlayOverlay.Visibility = Visibility.Collapsed;
+        };
+        FloatingTopBar.BeginAnimation(OpacityProperty, fadeOut);
+        ControlBar.BeginAnimation(OpacityProperty, fadeOut);
+
+        _floatingChromeVisible = false;
+        Cursor = Cursors.None;
+    }
+
+    private void FloatingHideTimer_Tick(object? sender, EventArgs e)
+    {
+        _floatingHideTimer.Stop();
+        HideFloatingChrome();
+    }
+
+    // ---- Floating mode drag-to-move ----
+
+    private void VideoContainer_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!IsFloatingMode) return;
+
+        var target = e.OriginalSource as DependencyObject;
+        // Don't drag if clicking interactive controls
+        while (target != null)
+        {
+            if (target is ButtonBase or Slider or Thumb or TextBox) return;
+            target = VisualTreeHelper.GetParent(target);
+        }
+
+        _floatingDragStarted = true;
+        _floatingDidDrag = false;
+        _floatingDragStartPoint = e.GetPosition(this);
+        e.Handled = true;
+    }
+
+    private void VideoContainer_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!IsFloatingMode || !_floatingDragStarted) return;
+
+        var currentPos = e.GetPosition(this);
+        var delta = Math.Abs(currentPos.X - _floatingDragStartPoint.X) +
+                    Math.Abs(currentPos.Y - _floatingDragStartPoint.Y);
+
+        if (delta > 6 && !_floatingDidDrag)
+        {
+            _floatingDidDrag = true;
+            _floatingDragStarted = false;
+
+            try
+            {
+                DragMove();
+            }
+            catch (InvalidOperationException)
+            {
+                // Window can't be dragged (e.g. maximized) - ignore
+            }
+        }
+
+        // Reset hide timer on move over video
+        if (IsFloatingMode)
+        {
+            _floatingHideTimer.Stop();
+            _floatingHideTimer.Start();
+        }
+    }
+
+    private void VideoContainer_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!IsFloatingMode) return;
+
+        // If we dragged, suppress the play/pause toggle
+        if (_floatingDidDrag)
+        {
+            _floatingDidDrag = false;
+            _floatingDragStarted = false;
+            e.Handled = true;
+            return;
+        }
+
+        _floatingDragStarted = false;
+        _floatingDidDrag = false;
     }
 
     private void PositionUpdateTimer_Tick(object? sender, EventArgs e)

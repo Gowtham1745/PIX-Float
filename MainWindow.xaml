@@ -53,7 +53,19 @@
 
     <Border x:Name="WindowFrame"
             Background="Transparent"
-            CornerRadius="{StaticResource Radius.Large}">
+            BorderThickness="0"
+            Padding="0"
+            Margin="0">
+        <Border.Style>
+            <Style TargetType="Border">
+                <Setter Property="CornerRadius" Value="{StaticResource Radius.Large}"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsFloatingMode, Mode=OneWay}" Value="True">
+                        <Setter Property="CornerRadius" Value="0"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
     <Grid x:Name="RootGrid">
 
         <Grid.Style>
@@ -61,7 +73,7 @@
                 <Setter Property="Margin" Value="20,0,20,16"/>
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding IsFloatingMode, Mode=OneWay}" Value="True">
-                        <Setter Property="Margin" Value="8,0,8,8"/>
+                        <Setter Property="Margin" Value="0"/>
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
@@ -84,11 +96,10 @@
                     <Setter Property="Padding" Value="14,0,0,0"/>
                     <Setter Property="Margin" Value="-20,0,-20,16"/>
                     <Setter Property="Height" Value="48"/>
+                    <Setter Property="Visibility" Value="Visible"/>
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsFloatingMode, Mode=OneWay}" Value="True">
-                            <Setter Property="Padding" Value="8,0,0,0"/>
-                            <Setter Property="Margin" Value="-8,0,-8,8"/>
-                            <Setter Property="Height" Value="48"/>
+                            <Setter Property="Visibility" Value="Collapsed"/>
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -283,7 +294,10 @@
                           MouseEnter="VideoContainer_MouseEnter"
                           MouseLeave="VideoContainer_MouseLeave"
                           MouseMove="VideoContainer_MouseMove"
-                          MouseLeftButtonDown="VideoContainer_MouseLeftButtonDown">
+                          MouseLeftButtonDown="VideoContainer_MouseLeftButtonDown"
+                          PreviewMouseLeftButtonDown="VideoContainer_PreviewMouseLeftButtonDown"
+                          PreviewMouseMove="VideoContainer_PreviewMouseMove"
+                          PreviewMouseLeftButtonUp="VideoContainer_PreviewMouseLeftButtonUp">
 
                         <!-- MediaElement -->
                         <MediaElement x:Name="VideoPlayer"
@@ -464,10 +478,70 @@
                             </Grid>
                         </Border>
 
+                        <!-- Floating top bar controls (floating mode only, hover-activated) -->
+                        <Border x:Name="FloatingTopBar"
+                                VerticalAlignment="Top"
+                                Background="#CC0B0E14"
+                                CornerRadius="8"
+                                Padding="10,6,10,6"
+                                Opacity="0"
+                                IsHitTestVisible="False"
+                                Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Center">
+                                <!-- Play/Pause -->
+                                <ToggleButton x:Name="FloatingPlayPauseButton"
+                                              Content="⏸"
+                                              Click="PlayPause_Click"
+                                              Style="{StaticResource ModeToggleButton}"
+                                              FontSize="18"
+                                              Padding="8,4"
+                                              Margin="0,0,6,0"/>
+                                <!-- Pin / Always on top -->
+                                <ToggleButton x:Name="FloatingPinButton"
+                                              Content="📌"
+                                              IsChecked="{Binding IsAlwaysOnTop, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                              Style="{StaticResource ModeToggleButton}"
+                                              FontSize="16"
+                                              Padding="6,4"
+                                              Margin="0,0,6,0"/>
+                                <!-- Desktop toggle -->
+                                <ToggleButton x:Name="FloatingDesktopButton"
+                                              Content="Desktop"
+                                              Click="ModeToggle_Click"
+                                              Style="{StaticResource ModeToggleButton}"
+                                              FontSize="12"
+                                              Padding="6,4"
+                                              Margin="0,0,6,0"/>
+                                <!-- Ratio lock -->
+                                <ToggleButton x:Name="FloatingRatioButton"
+                                              Content="🔒"
+                                              Click="AspectRatioLock_Click"
+                                              Style="{StaticResource ModeToggleButton}"
+                                              FontSize="14"
+                                              Padding="6,4"
+                                              Margin="0,0,6,0"/>
+                                <!-- Hide/minimize -->
+                                <Button x:Name="FloatingHideButton"
+                                        Content="−"
+                                        Click="Hide_Click"
+                                        Style="{StaticResource ModeToggleButton}"
+                                        FontSize="16"
+                                        Padding="6,4"
+                                        Margin="0,0,6,0"/>
+                                <!-- Close -->
+                                <Button x:Name="FloatingCloseButton"
+                                        Content="✕"
+                                        Click="Close_Click"
+                                        Style="{StaticResource ModeToggleButton}"
+                                        FontSize="14"
+                                        Padding="6,4"/>
+                            </StackPanel>
+                        </Border>
+
                     </Grid>
                 </Border>
 
-                <!-- File info (below video, desktop only) -->
                 <TextBlock x:Name="SelectedFileText"
                            Grid.Row="1"
                            Text=""

@@ -271,7 +271,7 @@
 
                 <!-- ============ VIDEO SURFACE WITH OVERLAID CONTROLS ============ -->
                 <Border Grid.Row="0"
-                        Background="#66080B11"
+                        Background="#FF0B0E14"
                         CornerRadius="{StaticResource Radius.Medium}">
                     <Grid x:Name="VideoContainer"
                           Background="Transparent"
@@ -395,6 +395,23 @@
                                             Maximum="100"
                                             IsMoveToPointEnabled="True"
                                             ValueChanged="VolumeSlider_ValueChanged"
+                                            Margin="0,0,20,0"/>
+
+                                    <!-- Fade (stealth) -->
+                                    <TextBlock Text="◐ Fade"
+                                               FontFamily="{StaticResource Font.UI}"
+                                               FontSize="11"
+                                               Foreground="{StaticResource Brush.TextSecondary}"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,4,0"/>
+                                    <Slider x:Name="FadeSlider"
+                                            Style="{StaticResource ModernSlider}"
+                                            Width="90"
+                                            Value="100"
+                                            Minimum="10"
+                                            Maximum="100"
+                                            IsMoveToPointEnabled="True"
+                                            ValueChanged="FadeSlider_ValueChanged"
                                             Margin="0,0,20,0"/>
 
                                     <!-- Full screen -->

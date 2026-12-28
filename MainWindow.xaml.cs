@@ -49,6 +49,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     // Suppresses VolumeSlider_ValueChanged during programmatic slider changes (mute/unmute)
     private bool _isProgrammaticVolumeChange;
 
+    // Suppresses FadeSlider_ValueChanged during programmatic slider changes (load / mode switch)
+    private bool _isProgrammaticFadeChange;
+
+    // Fade (stealth) percentage, default 100 (fully opaque)
+    private int _fadePercent = 100;
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public MainWindow()
@@ -169,6 +175,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             Width = _desktopWidth;
             Height = _desktopHeight;
+        }
+
+        // Reapply fade opacity for the new layout
+        if (VideoPlayer.Source != null)
+        {
+            VideoPlayer.Opacity = _fadePercent / 100.0;
         }
     }
 
@@ -353,6 +365,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         ApplyVolume();
 
+        // Apply current fade opacity
+        _isProgrammaticFadeChange = true;
+        FadeSlider.Value = _fadePercent;
+        _isProgrammaticFadeChange = false;
+        VideoPlayer.Opacity = _fadePercent / 100.0;
+
         if (IsFloatingMode)
         {
             ApplyFloatingSize();
@@ -433,6 +451,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         VideoPlayer.Volume = VolumeSlider.Value / 100.0;
+    }
+
+    private void FadeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        // Ignore programmatic slider changes (from load / mode switch)
+        if (_isProgrammaticFadeChange) return;
+
+        _fadePercent = (int)Math.Round(FadeSlider.Value);
+        VideoPlayer.Opacity = _fadePercent / 100.0;
     }
 
     private void Mute_Click(object sender, RoutedEventArgs e)

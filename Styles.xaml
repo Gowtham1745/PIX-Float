@@ -1,0 +1,302 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:system="clr-namespace:System;assembly=System.Private.CoreLib">
+
+    <!-- ========================================================================
+         COLORS — PIX Float liquid-glass dark palette
+         ======================================================================== -->
+
+    <Color x:Key="Color.Background">#0B0E14</Color>
+    <Color x:Key="Color.Surface">#151B26</Color>
+    <Color x:Key="Color.SurfaceElevated">#1E2A3A</Color>
+    <Color x:Key="Color.SurfaceGlass">#1A2434</Color>
+    <Color x:Key="Color.Border">#273244</Color>
+    <Color x:Key="Color.BorderHover">#3A4B5F</Color>
+    <Color x:Key="Color.Accent">#3478F6</Color>
+    <Color x:Key="Color.AccentHover">#4A86F8</Color>
+    <Color x:Key="Color.AccentPressed">#245FBF</Color>
+    <Color x:Key="Color.TextPrimary">#F3F4F6</Color>
+    <Color x:Key="Color.TextSecondary">#8996A8</Color>
+    <Color x:Key="Color.TextMuted">#687589</Color>
+    <Color x:Key="Color.Success">#63D9A0</Color>
+    <Color x:Key="Color.Error">#FF8A8A</Color>
+    <Color x:Key="Color.Overlay">#000000</Color>
+
+    <!-- ========================================================================
+         SOLID COLOR BRUSHES
+         ======================================================================== -->
+
+    <SolidColorBrush x:Key="Brush.Background" Color="{StaticResource Color.Background}"/>
+    <SolidColorBrush x:Key="Brush.Surface" Color="{StaticResource Color.Surface}"/>
+    <SolidColorBrush x:Key="Brush.SurfaceElevated" Color="{StaticResource Color.SurfaceElevated}"/>
+    <SolidColorBrush x:Key="Brush.SurfaceGlass" Color="{StaticResource Color.SurfaceGlass}"/>
+    <SolidColorBrush x:Key="Brush.Border" Color="{StaticResource Color.Border}"/>
+    <SolidColorBrush x:Key="Brush.BorderHover" Color="{StaticResource Color.BorderHover}"/>
+    <SolidColorBrush x:Key="Brush.Accent" Color="{StaticResource Color.Accent}"/>
+    <SolidColorBrush x:Key="Brush.AccentHover" Color="{StaticResource Color.AccentHover}"/>
+    <SolidColorBrush x:Key="Brush.AccentPressed" Color="{StaticResource Color.AccentPressed}"/>
+    <SolidColorBrush x:Key="Brush.TextPrimary" Color="{StaticResource Color.TextPrimary}"/>
+    <SolidColorBrush x:Key="Brush.TextSecondary" Color="{StaticResource Color.TextSecondary}"/>
+    <SolidColorBrush x:Key="Brush.TextMuted" Color="{StaticResource Color.TextMuted}"/>
+    <SolidColorBrush x:Key="Brush.Success" Color="{StaticResource Color.Success}"/>
+    <SolidColorBrush x:Key="Brush.Error" Color="{StaticResource Color.Error}"/>
+
+    <!-- ========================================================================
+         TYPOGRAPHY
+         ======================================================================== -->
+
+    <FontFamily x:Key="Font.UI">Segoe UI</FontFamily>
+    <FontFamily x:Key="Font.UI.SemiBold">Segoe UI Semibold</FontFamily>
+    <FontFamily x:Key="Font.UI.Bold">Segoe UI Bold</FontFamily>
+
+    <system:Double x:Key="FontSize.Caption">10</system:Double>
+    <system:Double x:Key="FontSize.Body">13</system:Double>
+    <system:Double x:Key="FontSize.Subtitle">18</system:Double>
+    <system:Double x:Key="FontSize.Title">24</system:Double>
+
+    <Thickness x:Key="Thickness.ButtonPadding">16,0</Thickness>
+    <Thickness x:Key="Thickness.ControlMargin">0,8</Thickness>
+    <Thickness x:Key="Thickness.CardPadding">24</Thickness>
+    <Thickness x:Key="Thickness.WindowMargin">28</Thickness>
+    <Thickness x:Key="Thickness.FloatingMargin">12</Thickness>
+
+    <CornerRadius x:Key="Radius.Small">6</CornerRadius>
+    <CornerRadius x:Key="Radius.Medium">10</CornerRadius>
+    <CornerRadius x:Key="Radius.Large">16</CornerRadius>
+
+    <!-- ========================================================================
+         BUTTON STYLES
+         ======================================================================== -->
+
+    <!-- Base button template -->
+    <ControlTemplate x:Key="ButtonBaseTemplate" TargetType="ButtonBase">
+        <Border x:Name="border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding Tag}"
+                SnapsToDevicePixels="True">
+            <ContentPresenter x:Name="presenter"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              Margin="{TemplateBinding Padding}"
+                              RecognizesAccessKey="True"/>
+        </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="border" Property="Background" Value="{StaticResource Brush.AccentHover}"/>
+                <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource Brush.AccentHover}"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="border" Property="Background" Value="{StaticResource Brush.AccentPressed}"/>
+                <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource Brush.AccentPressed}"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="border" Property="Background" Value="{StaticResource Brush.Surface}"/>
+                <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource Brush.Border}"/>
+                <Setter Property="Foreground" Value="{StaticResource Brush.TextMuted}"/>
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
+    <!-- Primary accent button -->
+    <Style x:Key="PrimaryButton" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource Brush.Accent}"/>
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="FontFamily" Value="{StaticResource Font.UI.SemiBold}"/>
+        <Setter Property="FontSize" Value="{StaticResource FontSize.Body}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Padding" Value="20,0"/>
+        <Setter Property="Height" Value="44"/>
+        <Setter Property="Tag" Value="{StaticResource Radius.Medium}"/>
+        <Setter Property="Template" Value="{StaticResource ButtonBaseTemplate}"/>
+    </Style>
+
+    <!-- Secondary surface button -->
+    <Style x:Key="SecondaryButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource Brush.TextPrimary}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="FontFamily" Value="{StaticResource Font.UI.SemiBold}"/>
+        <Setter Property="FontSize" Value="{StaticResource FontSize.Body}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Padding" Value="16,0"/>
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="Tag" Value="{StaticResource Radius.Medium}"/>
+        <Setter Property="Template" Value="{StaticResource ButtonBaseTemplate}"/>
+    </Style>
+
+    <!-- Icon / text entry button (for empty state media entry) -->
+    <Style x:Key="EntryButton" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource Brush.SurfaceElevated}"/>
+        <Setter Property="Foreground" Value="{StaticResource Brush.TextPrimary}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="FontFamily" Value="{StaticResource Font.UI.SemiBold}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Height" Value="56"/>
+        <Setter Property="Tag" Value="{StaticResource Radius.Large}"/>
+        <Setter Property="Template" Value="{StaticResource ButtonBaseTemplate}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Brush.AccentHover}"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{StaticResource Brush.AccentPressed}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Minimal control button (for overlaid player controls) -->
+    <Style x:Key="ControlButton" TargetType="Button">
+        <Setter Property="Background" Value="#2A3547"/>
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="FontFamily" Value="{StaticResource Font.UI}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Padding" Value="10,0"/>
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Width" Value="100"/>
+        <Setter Property="Tag" Value="{StaticResource Radius.Small}"/>
+        <Setter Property="Template" Value="{StaticResource ButtonBaseTemplate}"/>
+    </Style>
+
+    <!-- Toggle button -->
+    <Style x:Key="ModeToggleButton" TargetType="ToggleButton">
+        <Setter Property="Background" Value="{StaticResource Brush.SurfaceElevated}"/>
+        <Setter Property="Foreground" Value="{StaticResource Brush.TextPrimary}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="FontFamily" Value="{StaticResource Font.UI.SemiBold}"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Padding" Value="12,6"/>
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="Tag" Value="{StaticResource Radius.Small}"/>
+        <Setter Property="Template" Value="{StaticResource ButtonBaseTemplate}"/>
+        <Style.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Background" Value="{StaticResource Brush.Accent}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- ========================================================================
+         SLIDER STYLE
+         ======================================================================== -->
+
+    <!-- Clickable track pieces (needed so clicks on the line work) -->
+    <Style x:Key="SliderFilledPart" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Grid Background="Transparent">
+                        <Border Height="4" VerticalAlignment="Center" CornerRadius="2"
+                                Background="{StaticResource Brush.Accent}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SliderEmptyPart" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Grid Background="Transparent">
+                        <Border Height="4" VerticalAlignment="Center" CornerRadius="2"
+                                Background="{StaticResource Brush.BorderHover}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="ModernSlider" TargetType="Slider">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource Brush.Accent}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Height" Value="34"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Track x:Name="PART_Track" Grid.Row="0" Height="16"
+                               IsHitTestVisible="True">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource SliderFilledPart}"/>
+                            </Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource SliderEmptyPart}"/>
+                            </Track.IncreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Width="12" Height="12">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Ellipse Fill="{StaticResource Brush.Accent}"
+                                                     Stroke="White"
+                                                     StrokeThickness="2"/>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                        <TextBlock x:Name="ValueText"
+                                   Grid.Row="1"
+                                   Text="{Binding Value, RelativeSource={RelativeSource TemplatedParent}, StringFormat={}{0:F0}%}"
+                                   FontFamily="{StaticResource Font.UI}"
+                                   FontSize="11"
+                                   Foreground="{StaticResource Brush.TextSecondary}"
+                                   HorizontalAlignment="Center"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Timeline slider (no percentage text, thinner track) -->
+    <Style x:Key="TimelineSlider" TargetType="Slider">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource Brush.Accent}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Height" Value="18"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid>
+                        <Track x:Name="PART_Track" Height="16" VerticalAlignment="Center"
+                               IsHitTestVisible="True">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource SliderFilledPart}"/>
+                            </Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource SliderEmptyPart}"/>
+                            </Track.IncreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Width="10" Height="10">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Ellipse Fill="{StaticResource Brush.Accent}"
+                                                     Stroke="White"
+                                                     StrokeThickness="2"/>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

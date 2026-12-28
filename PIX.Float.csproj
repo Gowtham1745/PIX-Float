@@ -6,6 +6,21 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <AssemblyName>PIX Float</AssemblyName>
+    <ApplicationIcon>pix-float-logo.ico</ApplicationIcon>
+    <Product>PIX Float</Product>
+    <Title>PIX Float</Title>
+    <Description>Lightweight floating video player for Windows — Your Work. Your Visuals. Your Control.</Description>
+    <Company>PIX Float</Company>
+    <Copyright>© 2026 PIX Float</Copyright>
+    <Version>0.2.0</Version>
+    <PackageId>PIX Float</PackageId>
+    <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="pix-float-logo.png" />
+    <Resource Include="pix-float-logo.ico" />
+  </ItemGroup>
 
 </Project>

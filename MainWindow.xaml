@@ -1,239 +1,412 @@
-﻿<Window x:Class="PIX.Float.MainWindow"
+﻿
+<Window x:Class="PIX.Float.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="PIX Float"
-        Width="1050"
-        Height="680"
-        MinWidth="850"
-        MinHeight="560"
+        Width="1100"
+        Height="700"
+        MinWidth="340"
+        MinHeight="260"
         WindowStartupLocation="CenterScreen"
-        Background="#0B0E14"
-        Foreground="#F3F4F6"
-        FontFamily="Segoe UI">
+        ResizeMode="CanResize"
+        Background="{StaticResource Brush.Background}"
+        Foreground="{StaticResource Brush.TextPrimary}"
+        FontFamily="{StaticResource Font.UI}"
+        Icon="pix-float-logo.ico"
+        Topmost="{Binding IsAlwaysOnTop, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+        SizeChanged="Window_SizeChanged">
 
-    <Grid Margin="28">
+    <Window.Resources>
+        <!-- Collapses an element when Floating Mode is active -->
+        <Style x:Key="DesktopOnly" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Visible"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsFloatingMode, Mode=OneWay}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Shows an element only when Floating Mode is active -->
+        <Style x:Key="FloatingOnly" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsFloatingMode, Mode=OneWay}" Value="True">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="RootGrid"
+          Background="{StaticResource Brush.Background}">
+
+        <Grid.Style>
+            <Style TargetType="Grid">
+                <Setter Property="Margin" Value="28"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsFloatingMode, Mode=OneWay}" Value="True">
+                        <Setter Property="Margin" Value="12"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Grid.Style>
+
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Header -->
-        <Border Grid.Row="0"
-                Background="#151B26"
-                BorderBrush="#273244"
-                BorderThickness="1"
-                CornerRadius="14"
-                Padding="20"
-                Margin="0,0,0,22">
-
+        <!-- ============ TOP BAR (both modes) ============ -->
+        <Border x:Name="TopBar"
+                Grid.Row="0"
+                Background="{StaticResource Brush.SurfaceGlass}"
+                BorderBrush="{StaticResource Brush.Border}"
+                BorderThickness="0,0,0,1">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Padding" Value="20,14"/>
+                    <Setter Property="Margin" Value="0,0,0,24"/>
+                    <Setter Property="Height" Value="60"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsFloatingMode, Mode=OneWay}" Value="True">
+                            <Setter Property="Padding" Value="12,8"/>
+                            <Setter Property="Margin" Value="0,0,0,10"/>
+                            <Setter Property="Height" Value="50"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <StackPanel>
-                    <TextBlock Text="PIX FLOAT"
-                               FontSize="25"
+                <!-- Left: logo + app name -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Margin" Value="0,0,20,0"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsFloatingMode, Mode=OneWay}" Value="True">
+                                    <Setter Property="Margin" Value="0,0,10,0"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Image Source="pix-float-logo.png"
+                           Width="28"
+                           Height="28"
+                           RenderOptions.BitmapScalingMode="HighQuality"
+                           VerticalAlignment="Center"
+                           Opacity="0.9"/>
+                    <TextBlock Text="PIX Float"
+                               FontSize="20"
                                FontWeight="Bold"
-                               Foreground="#FFFFFF"/>
-
-                    <TextBlock Text="YOUR WORK. YOUR VISUALS. YOUR CONTROL."
+                               Foreground="{StaticResource Brush.TextPrimary}"
+                               VerticalAlignment="Center"
+                               Margin="10,0,0,0"
+                               Style="{StaticResource DesktopOnly}"/>
+                    <TextBlock Text="●  DESKTOP MODE"
+                               Foreground="{StaticResource Brush.Success}"
                                FontSize="10"
-                               Foreground="#8996A8"
-                               Margin="1,5,0,0"/>
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"
+                               Margin="12,0,0,0"
+                               Style="{StaticResource DesktopOnly}"/>
                 </StackPanel>
 
-                <Border Grid.Column="1"
-                        Background="#18372D"
-                        CornerRadius="8"
-                        Padding="12,7"
-                        VerticalAlignment="Center">
-                    <TextBlock Text="●  DESKTOP"
-                               Foreground="#63D9A0"
-                               FontSize="11"
-                               FontWeight="SemiBold"/>
-                </Border>
+                <!-- Right: toggles -->
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center">
+                    <ToggleButton x:Name="AlwaysOnTopToggle"
+                                  Content="Always on top"
+                                  IsChecked="{Binding IsAlwaysOnTop, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                  Margin="0,0,12,0"
+                                  Style="{StaticResource ModeToggleButton}"/>
+                    <ToggleButton x:Name="ModeToggle"
+                                  Content="Switch to Floating Mode"
+                                  Click="ModeToggle_Click"
+                                  Style="{StaticResource ModeToggleButton}"/>
+                    <!-- Aspect ratio lock (floating mode only) -->
+                    <ToggleButton x:Name="AspectRatioLockToggle"
+                                  Content="🔒 Ratio"
+                                  Click="AspectRatioLock_Click"
+                                  Margin="0,0,8,0"
+                                  Padding="6,4"
+                                  FontSize="10"
+                                  ToolTip="Lock aspect ratio when resizing">
+                        <ToggleButton.Style>
+                            <Style TargetType="ToggleButton" BasedOn="{StaticResource ModeToggleButton}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsFloatingMode, Mode=OneWay}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ToggleButton.Style>
+                    </ToggleButton>
+                    <!-- Hide/minimize (floating mode only) -->
+                    <Button x:Name="HideButton"
+                            Content="−"
+                            Click="Hide_Click"
+                            Margin="0,0,0,0"
+                            Padding="6,4"
+                            FontSize="14"
+                            FontWeight="Bold"
+                            ToolTip="Hide floating player">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource ControlButton}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Setter Property="Width" Value="32"/>
+                                <Setter Property="Height" Value="30"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsFloatingMode, Mode=OneWay}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
 
-        <!-- Main content -->
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="2*"/>
-                <ColumnDefinition Width="18"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
+        <!-- ============ MAIN CONTENT (switches between Empty and Player) ============ -->
+        <Grid Grid.Row="1" x:Name="ContentRoot">
 
-            <!-- Video preview -->
-            <Border Grid.Column="0"
-                    Background="#151B26"
-                    BorderBrush="#273244"
-                    BorderThickness="1"
-                    CornerRadius="16"
-                    Padding="22">
+            <!-- EMPTY STATE — shown when no media is loaded -->
+            <Grid x:Name="EmptyStatePanel"
+                  Background="Transparent">
+                <StackPanel VerticalAlignment="Center"
+                            HorizontalAlignment="Center">
+                    <Image Source="pix-float-logo.png"
+                           Width="96"
+                           Height="96"
+                           RenderOptions.BitmapScalingMode="HighQuality"
+                           Opacity="0.25"
+                           Margin="0,0,0,24"/>
 
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
+                    <TextBlock Text="PIX Float"
+                               FontSize="34"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource Brush.TextPrimary}"
+                               HorizontalAlignment="Center"/>
 
-                    <StackPanel>
-                        <TextBlock Text="MEDIA PLAYER"
-                                   FontSize="12"
-                                   FontWeight="Bold"
-                                   Foreground="#8996A8"/>
+                    <TextBlock Text="Your Work. Your Visuals. Your Control."
+                               FontSize="14"
+                               Foreground="{StaticResource Brush.TextSecondary}"
+                               HorizontalAlignment="Center"
+                               Margin="0,8,0,24"/>
 
-                        <TextBlock Text="Your floating visual space"
-                                   FontSize="21"
-                                   FontWeight="SemiBold"
-                                   Margin="0,8,0,0"/>
+                    <TextBlock x:Name="ErrorText"
+                               Visibility="Collapsed"
+                               Foreground="{StaticResource Brush.Error}"
+                               TextWrapping="Wrap"
+                               TextAlignment="Center"
+                               MaxWidth="420"
+                               Margin="0,0,0,16"/>
+
+                    <!-- Media entry buttons -->
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Center">
+                        <Button Content="📁  Open Video"
+                                Click="OpenVideo_Click"
+                                Style="{StaticResource EntryButton}"
+                                Width="200"
+                                Margin="0,0,16,0"/>
+                        <Button Content="🎵  Open Audio"
+                                Click="OpenAudio_Click"
+                                Style="{StaticResource EntryButton}"
+                                Width="200"/>
                     </StackPanel>
 
-                    <Border Grid.Row="1"
-                            Background="#090D14"
-                            CornerRadius="12"
-                            Margin="0,20,0,20">
+                    <TextBlock Text="or drag and drop media into PIX Float"
+                               FontSize="13"
+                               Foreground="{StaticResource Brush.TextMuted}"
+                               HorizontalAlignment="Center"
+                               Margin="0,20,0,0"/>
+                </StackPanel>
+            </Grid>
 
-                        <StackPanel VerticalAlignment="Center"
-                                    HorizontalAlignment="Center">
+            <!-- PLAYER STATE — shown when media is loaded -->
+            <Grid x:Name="PlayerPanel"
+                  Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-                            <TextBlock Text="▶"
-                                       FontSize="45"
-                                       Foreground="#8297B5"
-                                       HorizontalAlignment="Center"/>
+                <!-- ============ VIDEO SURFACE WITH OVERLAID CONTROLS ============ -->
+                <Border Grid.Row="0"
+                        Background="#090D14"
+                        CornerRadius="{StaticResource Radius.Medium}">
+                    <Grid x:Name="VideoContainer"
+                          Background="Transparent"
+                          ClipToBounds="True"
+                          MouseEnter="VideoContainer_MouseEnter"
+                          MouseLeave="VideoContainer_MouseLeave"
+                          MouseMove="VideoContainer_MouseMove"
+                          MouseLeftButtonDown="VideoContainer_MouseLeftButtonDown">
 
-                            <TextBlock Text="YOUR VIDEO APPEARS HERE"
-                                       FontSize="12"
-                                       FontWeight="SemiBold"
-                                       Foreground="#AAB5C5"
-                                       HorizontalAlignment="Center"
-                                       Margin="0,16,0,0"/>
+                        <!-- MediaElement -->
+                        <MediaElement x:Name="VideoPlayer"
+                                      LoadedBehavior="Manual"
+                                      ScrubbingEnabled="True"
+                                      UnloadedBehavior="Manual"
+                                      Stretch="Uniform"
+                                      MediaOpened="VideoPlayer_MediaOpened"
+                                      MediaEnded="VideoPlayer_MediaEnded"
+                                      MediaFailed="VideoPlayer_MediaFailed"/>
 
-                            <TextBlock Text="Select a local video to get started"
-                                       FontSize="11"
-                                       Foreground="#657287"
-                                       HorizontalAlignment="Center"
-                                       Margin="0,7,0,0"/>
-                        </StackPanel>
-                    </Border>
+                        <!-- Center play overlay (shown when paused, no video loaded, or controls hidden) -->
+                        <Border x:Name="CenterPlayOverlay"
+                                Background="#4A000000"
+                                CornerRadius="{StaticResource Radius.Medium}"
+                                Visibility="Collapsed">
+                            <Grid VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <Image Source="pix-float-logo.png"
+                                       Width="56"
+                                       Height="56"
+                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                       Opacity="0.3"/>
+                                <Button Content="▶"
+                                        Click="PlayPause_Click"
+                                        FontSize="32"
+                                        FontWeight="Bold"
+                                        Foreground="White"
+                                        Background="#3478F6"
+                                        BorderThickness="0"
+                                        Width="64"
+                                        Height="64"
+                                        Cursor="Hand"
+                                        Padding="0"/>
+                            </Grid>
+                        </Border>
 
-                    <StackPanel Grid.Row="2">
-                        <Button Content="＋   SELECT VIDEO"
-                                Click="SelectVideo_Click"
-                                Height="45"
-                                Background="#3478F6"
-                                Foreground="White"
-                                BorderThickness="0"
-                                FontSize="13"
-                                FontWeight="Bold"
-                                Cursor="Hand"/>
+                        <!-- Bottom control bar (auto-hides) -->
+                        <Border x:Name="ControlBar"
+                                VerticalAlignment="Bottom"
+                                Background="#CC1A2434"
+                                CornerRadius="0,0,10,10"
+                                Padding="20,16,20,24"
+                                Opacity="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
 
-                        <TextBlock x:Name="SelectedFileText"
-                                   Text="No video selected"
-                                   Foreground="#8996A8"
-                                   FontSize="11"
-                                   Margin="0,12,0,0"
-                                   TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
+                                <!-- Timeline row -->
+                                <Grid Grid.Row="0" Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="CurrentTimeText"
+                                               Text="0:00"
+                                               FontFamily="{StaticResource Font.UI}"
+                                               FontSize="11"
+                                               Foreground="{StaticResource Brush.TextSecondary}"
+                                               Margin="0,0,8,0"/>
+                                    <Slider x:Name="TimelineSlider"
+                                            Grid.Column="1"
+                                            Style="{StaticResource TimelineSlider}"
+                                            VerticalAlignment="Center"
+                                            IsMoveToPointEnabled="True"
+                                            ValueChanged="TimelineSlider_ValueChanged"/>
+                                    <TextBlock x:Name="TotalTimeText"
+                                               Grid.Column="2"
+                                               Text="0:00"
+                                               FontFamily="{StaticResource Font.UI}"
+                                               FontSize="11"
+                                               Foreground="{StaticResource Brush.TextSecondary}"
+                                               Margin="8,0,0,0"/>
+                                </Grid>
 
-            <!-- Settings panel -->
-            <StackPanel Grid.Column="2">
+                                <!-- Controls row -->
+                                <Viewbox Grid.Row="1"
+                                         StretchDirection="DownOnly"
+                                         HorizontalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="PlayPauseButton"
+                                            Content="▶  Play"
+                                            Click="PlayPause_Click"
+                                            Style="{StaticResource ControlButton}"
+                                            Margin="0,0,12,0"/>
+                                    <Button x:Name="StopButton"
+                                            Content="■  Stop"
+                                            Click="Stop_Click"
+                                            Style="{StaticResource ControlButton}"
+                                            Margin="0,0,20,0"/>
 
-                <TextBlock Text="QUICK SETTINGS"
+                                    <!-- Separator -->
+                                    <Rectangle Width="1"
+                                               Fill="{StaticResource Brush.Border}"
+                                               Height="20"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,20,0"/>
+
+                                    <!-- Volume -->
+                                    <ToggleButton x:Name="MuteButton"
+                                                  Content="🔊"
+                                                  Click="Mute_Click"
+                                                  Style="{StaticResource ModeToggleButton}"
+                                                  Margin="0,0,12,0"
+                                                  Padding="8,4"/>
+                                    <Slider x:Name="VolumeSlider"
+                                            Style="{StaticResource ModernSlider}"
+                                            Width="110"
+                                            Value="100"
+                                            Minimum="0"
+                                            Maximum="100"
+                                            IsMoveToPointEnabled="True"
+                                            ValueChanged="VolumeSlider_ValueChanged"
+                                            Margin="0,0,20,0"/>
+
+                                    <!-- Full screen -->
+                                    <ToggleButton x:Name="FullScreenButton"
+                                                  Content="⛶"
+                                                  Click="FullScreen_Click"
+                                                  Style="{StaticResource ModeToggleButton}"
+                                                  Padding="8,4"/>
+                                </StackPanel>
+                                </Viewbox>
+                            </Grid>
+                        </Border>
+
+                    </Grid>
+                </Border>
+
+                <!-- File info (below video, desktop only) -->
+                <TextBlock x:Name="SelectedFileText"
+                           Grid.Row="1"
+                           Text=""
+                           Foreground="{StaticResource Brush.TextSecondary}"
                            FontSize="12"
-                           FontWeight="Bold"
-                           Foreground="#8996A8"
-                           Margin="0,4,0,15"/>
-
-                <Border Background="#151B26"
-                        BorderBrush="#273244"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="17"
-                        Margin="0,0,0,14">
-
-                    <StackPanel>
-                        <TextBlock Text="WINDOW MODE"
-                                   FontWeight="SemiBold"
-                                   FontSize="13"/>
-
-                        <TextBlock Text="Floating overlay"
-                                   Foreground="#8996A8"
-                                   FontSize="12"
-                                   Margin="0,8,0,0"/>
-
-                        <TextBlock Text="Coming in next milestone"
-                                   Foreground="#6D9FFF"
-                                   FontSize="10"
-                                   Margin="0,9,0,0"/>
-                    </StackPanel>
-                </Border>
-
-                <Border Background="#151B26"
-                        BorderBrush="#273244"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="17"
-                        Margin="0,0,0,14">
-
-                    <StackPanel>
-                        <TextBlock Text="TRANSPARENCY"
-                                   FontWeight="SemiBold"
-                                   FontSize="13"/>
-
-                        <TextBlock Text="Adjustable opacity"
-                                   Foreground="#8996A8"
-                                   FontSize="12"
-                                   Margin="0,8,0,0"/>
-
-                        <TextBlock Text="Coming in next milestone"
-                                   Foreground="#6D9FFF"
-                                   FontSize="10"
-                                   Margin="0,9,0,0"/>
-                    </StackPanel>
-                </Border>
-
-                <Border Background="#151B26"
-                        BorderBrush="#273244"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="17">
-
-                    <StackPanel>
-                        <TextBlock Text="QUICK HIDE"
-                                   FontWeight="SemiBold"
-                                   FontSize="13"/>
-
-                        <TextBlock Text="Instant hide shortcut"
-                                   Foreground="#8996A8"
-                                   FontSize="12"
-                                   Margin="0,8,0,0"/>
-
-                        <TextBlock Text="Coming in next milestone"
-                                   Foreground="#6D9FFF"
-                                   FontSize="10"
-                                   Margin="0,9,0,0"/>
-                    </StackPanel>
-                </Border>
-
-            </StackPanel>
+                           HorizontalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Margin="0,12,0,0"
+                           Style="{StaticResource DesktopOnly}"/>
+            </Grid>
         </Grid>
 
-        <!-- Footer -->
-        <Grid Grid.Row="2" Margin="0,20,0,0">
-            <TextBlock Text="PIX FLOAT  •  WINDOWS DESKTOP"
-                       Foreground="#687589"
+        <!-- ============ FOOTER (desktop only) ============ -->
+        <Grid x:Name="Footer"
+              Grid.Row="2"
+              Margin="0,24,0,0"
+              Style="{StaticResource DesktopOnly}">
+            <TextBlock Text="PIX Float  •  Windows Desktop"
+                       Foreground="{StaticResource Brush.TextMuted}"
                        FontSize="10"
                        VerticalAlignment="Center"/>
-
-            <TextBlock Text="VERSION 0.1.0"
-                       Foreground="#687589"
+            <TextBlock Text="v0.2.0"
+                       Foreground="{StaticResource Brush.TextMuted}"
                        FontSize="10"
                        HorizontalAlignment="Right"
                        VerticalAlignment="Center"/>

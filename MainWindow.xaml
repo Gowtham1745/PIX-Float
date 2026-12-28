@@ -14,7 +14,17 @@
         FontFamily="{StaticResource Font.UI}"
         Icon="pix-float-logo.ico"
         Topmost="{Binding IsAlwaysOnTop, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-        SizeChanged="Window_SizeChanged">
+        SizeChanged="Window_SizeChanged"
+        StateChanged="Window_StateChanged">
+
+    <!-- Custom title bar: the app's top bar replaces the Windows one -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="42"
+                      ResizeBorderThickness="6"
+                      GlassFrameThickness="-1"
+                      CornerRadius="0"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
 
     <Window.Resources>
         <!-- Collapses an element when Floating Mode is active -->
@@ -38,15 +48,16 @@
         </Style>
     </Window.Resources>
 
-    <Grid x:Name="RootGrid"
-          Background="{StaticResource Brush.Background}">
+    <Border x:Name="WindowFrame"
+            Background="{StaticResource Brush.Background}">
+    <Grid x:Name="RootGrid">
 
         <Grid.Style>
             <Style TargetType="Grid">
-                <Setter Property="Margin" Value="28"/>
+                <Setter Property="Margin" Value="20,0,20,16"/>
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding IsFloatingMode, Mode=OneWay}" Value="True">
-                        <Setter Property="Margin" Value="12"/>
+                        <Setter Property="Margin" Value="8,0,8,8"/>
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
@@ -66,14 +77,14 @@
                 BorderThickness="0,0,0,1">
             <Border.Style>
                 <Style TargetType="Border">
-                    <Setter Property="Padding" Value="20,14"/>
-                    <Setter Property="Margin" Value="0,0,0,24"/>
-                    <Setter Property="Height" Value="60"/>
+                    <Setter Property="Padding" Value="14,0,0,0"/>
+                    <Setter Property="Margin" Value="-20,0,-20,16"/>
+                    <Setter Property="Height" Value="48"/>
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsFloatingMode, Mode=OneWay}" Value="True">
-                            <Setter Property="Padding" Value="12,8"/>
-                            <Setter Property="Margin" Value="0,0,0,10"/>
-                            <Setter Property="Height" Value="50"/>
+                            <Setter Property="Padding" Value="8,0,0,0"/>
+                            <Setter Property="Margin" Value="-8,0,-8,8"/>
+                            <Setter Property="Height" Value="48"/>
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -120,6 +131,7 @@
 
                 <!-- Right: toggles -->
                 <StackPanel Grid.Column="1"
+                            WindowChrome.IsHitTestVisibleInChrome="True"
                             Orientation="Horizontal"
                             VerticalAlignment="Center">
                     <ToggleButton x:Name="AlwaysOnTopToggle"
@@ -130,6 +142,7 @@
                     <ToggleButton x:Name="ModeToggle"
                                   Content="Switch to Floating Mode"
                                   Click="ModeToggle_Click"
+                                  Margin="0,0,8,0"
                                   Style="{StaticResource ModeToggleButton}"/>
                     <!-- Aspect ratio lock (floating mode only) -->
                     <ToggleButton x:Name="AspectRatioLockToggle"
@@ -172,6 +185,21 @@
                             </Style>
                         </Button.Style>
                     </Button>
+
+                    <!-- Window buttons -->
+                    <StackPanel Orientation="Horizontal" Margin="8,0,0,0">
+                        <StackPanel Orientation="Horizontal" Style="{StaticResource DesktopOnly}">
+                            <Button Content="&#xE921;" ToolTip="Minimize"
+                                    Click="Hide_Click"
+                                    Style="{StaticResource WindowButton}"/>
+                            <Button x:Name="MaximizeButton" Content="&#xE922;" ToolTip="Maximize"
+                                    Click="Maximize_Click"
+                                    Style="{StaticResource WindowButton}"/>
+                        </StackPanel>
+                        <Button Content="&#xE8BB;" ToolTip="Close"
+                                Click="Close_Click"
+                                Style="{StaticResource CloseWindowButton}"/>
+                    </StackPanel>
                 </StackPanel>
             </Grid>
         </Border>
@@ -243,7 +271,7 @@
 
                 <!-- ============ VIDEO SURFACE WITH OVERLAID CONTROLS ============ -->
                 <Border Grid.Row="0"
-                        Background="#090D14"
+                        Background="#66080B11"
                         CornerRadius="{StaticResource Radius.Medium}">
                     <Grid x:Name="VideoContainer"
                           Background="Transparent"
@@ -291,7 +319,7 @@
                         <!-- Bottom control bar (auto-hides) -->
                         <Border x:Name="ControlBar"
                                 VerticalAlignment="Bottom"
-                                Background="#CC1A2434"
+                                Background="#991A2434"
                                 CornerRadius="0,0,10,10"
                                 Padding="20,16,20,24"
                                 Opacity="1">
@@ -412,4 +440,5 @@
                        VerticalAlignment="Center"/>
         </Grid>
     </Grid>
+    </Border>
 </Window>

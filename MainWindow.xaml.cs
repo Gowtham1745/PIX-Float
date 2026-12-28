@@ -7,6 +7,8 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shell;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
@@ -22,6 +24,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private double _desktopWidth = 1100;
     private double _desktopHeight = 700;
     private ResizeMode _savedResizeMode;
+    private Brush? _savedFrameBackground;
     private bool _isFullScreen;
     private WindowStyle _savedWindowStyle;
     private WindowState _savedWindowState;
@@ -70,7 +73,43 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         TimelineSlider.AddHandler(Thumb.DragStartedEvent, new DragStartedEventHandler((_, _) => _isUserSeeking = true));
         TimelineSlider.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler((_, _) => _isUserSeeking = false));
 
+        SourceInitialized += (_, _) =>
+        {
+            if (WindowGlass.TryEnableAcrylic(this))
+            {
+                WindowFrame.Background = (Brush)FindResource("Brush.GlassTint");
+            }
+            WindowGlass.RemoveSystemButtons(this);
+        };
+
         ShowEmptyState();
+    }
+
+    // ---- Custom title bar ----
+
+    private void Maximize_Click(object sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e)
+    {
+        Close();
+    }
+
+    private void Window_StateChanged(object? sender, EventArgs e)
+    {
+        UpdateWindowFrame();
+    }
+
+    private void UpdateWindowFrame()
+    {
+        var maximized = WindowState == WindowState.Maximized;
+        MaximizeButton.Content = maximized ? "\uE923" : "\uE922";
+        MaximizeButton.ToolTip = maximized ? "Restore" : "Maximize";
+
+        // A maximized custom window hangs slightly off screen, so pad it back in
+        WindowFrame.Padding = new Thickness(maximized && !_isFullScreen ? 7 : 0);
     }
 
     public bool IsAlwaysOnTop
@@ -444,6 +483,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _savedResizeMode = ResizeMode;
         _savedTopmost = Topmost;
         _isFullScreen = true;
+        _savedFrameBackground = WindowFrame.Background;
+        WindowFrame.Background = Brushes.Black;
+        var chrome = WindowChrome.GetWindowChrome(this);
+        chrome.CaptionHeight = 0;
+        chrome.ResizeBorderThickness = new Thickness(0);
 
         TopBar.Visibility = Visibility.Collapsed;
         Footer.Visibility = Visibility.Collapsed;
@@ -456,6 +500,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ResizeMode = ResizeMode.NoResize;
         Topmost = true;
         WindowState = WindowState.Maximized;
+        UpdateWindowFrame();
     }
 
     private void ExitFullScreen()
@@ -475,6 +520,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         FullScreenButton.IsChecked = false;
         _isFullScreen = false;
+
+        WindowFrame.Background = _savedFrameBackground;
+        var chrome = WindowChrome.GetWindowChrome(this);
+        chrome.CaptionHeight = 42;
+        chrome.ResizeBorderThickness = new Thickness(6);
+        WindowGlass.RemoveSystemButtons(this);
+        UpdateWindowFrame();
     }
 
     // ---- Aspect ratio lock ----

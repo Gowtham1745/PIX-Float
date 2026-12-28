@@ -28,9 +28,9 @@
 
     <SolidColorBrush x:Key="Brush.Background" Color="{StaticResource Color.Background}"/>
     <SolidColorBrush x:Key="Brush.Surface" Color="{StaticResource Color.Surface}"/>
-    <SolidColorBrush x:Key="Brush.SurfaceElevated" Color="{StaticResource Color.SurfaceElevated}"/>
-    <SolidColorBrush x:Key="Brush.SurfaceGlass" Color="{StaticResource Color.SurfaceGlass}"/>
-    <SolidColorBrush x:Key="Brush.Border" Color="{StaticResource Color.Border}"/>
+    <SolidColorBrush x:Key="Brush.SurfaceElevated" Color="#8C2A3A50"/>
+    <SolidColorBrush x:Key="Brush.SurfaceGlass" Color="#261F2B3D"/>
+    <SolidColorBrush x:Key="Brush.Border" Color="#33FFFFFF"/>
     <SolidColorBrush x:Key="Brush.BorderHover" Color="{StaticResource Color.BorderHover}"/>
     <SolidColorBrush x:Key="Brush.Accent" Color="{StaticResource Color.Accent}"/>
     <SolidColorBrush x:Key="Brush.AccentHover" Color="{StaticResource Color.AccentHover}"/>
@@ -152,7 +152,7 @@
 
     <!-- Minimal control button (for overlaid player controls) -->
     <Style x:Key="ControlButton" TargetType="Button">
-        <Setter Property="Background" Value="#2A3547"/>
+        <Setter Property="Background" Value="#992A3547"/>
         <Setter Property="Foreground" Value="White"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="FontFamily" Value="{StaticResource Font.UI}"/>
@@ -297,6 +297,47 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+    <!-- Glass tint over the blurred desktop. First two digits = strength:
+         lower (40) is more see-through, higher (CC) is darker. -->
+    <SolidColorBrush x:Key="Brush.GlassTint" Color="#730B0E14"/>
+
+    <!-- Title bar buttons (minimize, maximize, close) -->
+    <Style x:Key="WindowButton" TargetType="Button">
+        <Setter Property="Width" Value="42"/>
+        <Setter Property="Height" Value="34"/>
+        <Setter Property="Foreground" Value="{StaticResource Brush.TextPrimary}"/>
+        <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+        <Setter Property="FontSize" Value="10"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="back" Background="Transparent" CornerRadius="6">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="back" Property="Background" Value="#33FFFFFF"/>
+                        </Trigger>
+                        <Trigger Property="Tag" Value="close">
+                            <Setter Property="Margin" Value="0,0,4,0"/>
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="Tag" Value="close"/>
+                                <Condition Property="IsMouseOver" Value="True"/>
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="back" Property="Background" Value="#E81123"/>
+                        </MultiTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="CloseWindowButton" TargetType="Button" BasedOn="{StaticResource WindowButton}">
+        <Setter Property="Tag" Value="close"/>
     </Style>
 
 </ResourceDictionary>

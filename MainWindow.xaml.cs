@@ -81,14 +81,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         SourceInitialized += (_, _) =>
         {
-            if (WindowGlass.TryEnableAcrylic(this))
+            if (!AllowsTransparency)
             {
-                WindowFrame.Background = (Brush)FindResource("Brush.GlassTint");
+                if (WindowGlass.TryEnableAcrylic(this))
+                {
+                    WindowFrame.Background = (Brush)FindResource("Brush.GlassTint");
+                }
             }
             WindowGlass.RemoveSystemButtons(this);
         };
 
         ShowEmptyState();
+
+        // Initialize fade overlay to default (fully opaque video)
+        ApplyFade();
     }
 
     // ---- Custom title bar ----
@@ -180,7 +186,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         // Reapply fade opacity for the new layout
         if (VideoPlayer.Source != null)
         {
-            VideoPlayer.Opacity = _fadePercent / 100.0;
+            ApplyFade();
         }
     }
 
@@ -349,6 +355,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         VideoPlayer.IsMuted = _isMuted;
     }
 
+    private void ApplyFade()
+    {
+        var overlayOpacity = (100 - _fadePercent) / 100.0;
+        if (FadeOverlay != null)
+            FadeOverlay.Opacity = overlayOpacity;
+    }
+
     private void VideoPlayer_MediaOpened(object sender, RoutedEventArgs e)
     {
         // Set timeline maximum to media duration
@@ -369,7 +382,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _isProgrammaticFadeChange = true;
         FadeSlider.Value = _fadePercent;
         _isProgrammaticFadeChange = false;
-        VideoPlayer.Opacity = _fadePercent / 100.0;
+        ApplyFade();
 
         if (IsFloatingMode)
         {
@@ -459,7 +472,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (_isProgrammaticFadeChange) return;
 
         _fadePercent = (int)Math.Round(FadeSlider.Value);
-        VideoPlayer.Opacity = _fadePercent / 100.0;
+        ApplyFade();
     }
 
     private void Mute_Click(object sender, RoutedEventArgs e)

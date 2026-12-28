@@ -9,7 +9,9 @@
         MinHeight="260"
         WindowStartupLocation="CenterScreen"
         ResizeMode="CanResize"
-        Background="{StaticResource Brush.Background}"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
         Foreground="{StaticResource Brush.TextPrimary}"
         FontFamily="{StaticResource Font.UI}"
         Icon="pix-float-logo.ico"
@@ -21,7 +23,7 @@
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="42"
                       ResizeBorderThickness="6"
-                      GlassFrameThickness="-1"
+                      GlassFrameThickness="0"
                       CornerRadius="0"
                       UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
@@ -49,7 +51,8 @@
     </Window.Resources>
 
     <Border x:Name="WindowFrame"
-            Background="{StaticResource Brush.Background}">
+            Background="Transparent"
+            CornerRadius="{StaticResource Radius.Large}">
     <Grid x:Name="RootGrid">
 
         <Grid.Style>
@@ -271,7 +274,7 @@
 
                 <!-- ============ VIDEO SURFACE WITH OVERLAID CONTROLS ============ -->
                 <Border Grid.Row="0"
-                        Background="#FF0B0E14"
+                        Background="Transparent"
                         CornerRadius="{StaticResource Radius.Medium}">
                     <Grid x:Name="VideoContainer"
                           Background="Transparent"
@@ -290,6 +293,13 @@
                                       MediaOpened="VideoPlayer_MediaOpened"
                                       MediaEnded="VideoPlayer_MediaEnded"
                                       MediaFailed="VideoPlayer_MediaFailed"/>
+
+                        <!-- Fade overlay (stealth dimming) — above video, below all controls -->
+                        <Rectangle x:Name="FadeOverlay"
+                                   Fill="#FF000000"
+                                   Opacity="0"
+                                   Stretch="Fill"
+                                   IsHitTestVisible="False"/>
 
                         <!-- Center play overlay (shown when paused, no video loaded, or controls hidden) -->
                         <Border x:Name="CenterPlayOverlay"

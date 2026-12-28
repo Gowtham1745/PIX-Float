@@ -17,7 +17,8 @@
         Icon="pix-float-logo.ico"
         Topmost="{Binding IsAlwaysOnTop, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
         SizeChanged="Window_SizeChanged"
-        StateChanged="Window_StateChanged">
+        StateChanged="Window_StateChanged"
+        Loaded="MainWindow_Loaded">
 
     <!-- Custom title bar: the app's top bar replaces the Windows one -->
     <WindowChrome.WindowChrome>
@@ -292,7 +293,9 @@
                                       Stretch="Uniform"
                                       MediaOpened="VideoPlayer_MediaOpened"
                                       MediaEnded="VideoPlayer_MediaEnded"
-                                      MediaFailed="VideoPlayer_MediaFailed"/>
+                                      MediaFailed="VideoPlayer_MediaFailed"
+                                      BufferingStarted="VideoPlayer_BufferingStarted"
+                                      BufferingEnded="VideoPlayer_BufferingEnded"/>
 
                         <!-- Fade overlay (stealth dimming) — above video, below all controls -->
                         <Rectangle x:Name="FadeOverlay"
@@ -324,6 +327,32 @@
                                         Cursor="Hand"
                                         Padding="0"/>
                             </Grid>
+                        </Border>
+
+                        <!-- Loading/buffering overlay — above video/fade/center, below control bar -->
+                        <Border x:Name="LoadingOverlay"
+                                Background="#99000000"
+                                Visibility="Collapsed">
+                            <StackPanel VerticalAlignment="Center"
+                                        HorizontalAlignment="Center">
+                                <Ellipse x:Name="LoadingSpinner"
+                                         Width="24"
+                                         Height="24"
+                                         Stroke="{StaticResource Brush.Accent}"
+                                         StrokeThickness="3"
+                                         StrokeDashArray="20,10"
+                                         RenderTransformOrigin="0.5,0.5">
+                                    <Ellipse.RenderTransform>
+                                        <RotateTransform x:Name="LoadingSpinnerRotate" Angle="0"/>
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+                                <TextBlock x:Name="LoadingText"
+                                           Text="Loading…"
+                                           FontSize="12"
+                                           Foreground="{StaticResource Brush.TextSecondary}"
+                                           HorizontalAlignment="Center"
+                                           Margin="0,12,0,0"/>
+                            </StackPanel>
                         </Border>
 
                         <!-- Bottom control bar (auto-hides) -->
@@ -466,6 +495,56 @@
                        HorizontalAlignment="Right"
                        VerticalAlignment="Center"/>
         </Grid>
+
+        <!-- Startup splash overlay — highest z-order, collapses after animation -->
+        <Border x:Name="SplashOverlay"
+                Panel.ZIndex="1000"
+                Visibility="Visible">
+            <Grid>
+                <Border x:Name="SplashBackdrop"
+                        Background="#FF0B0E14"/>
+            <StackPanel VerticalAlignment="Center"
+                        HorizontalAlignment="Center">
+                <Image x:Name="SplashLogo"
+                       Source="pix-float-logo.png"
+                       Width="96"
+                       Height="96"
+                       RenderOptions.BitmapScalingMode="HighQuality"
+                       Opacity="0"
+                       RenderTransformOrigin="0.5,0.5"
+                       Margin="0,0,0,24">
+                    <Image.RenderTransform>
+                        <ScaleTransform ScaleX="0.85" ScaleY="0.85"/>
+                    </Image.RenderTransform>
+                </Image>
+                <TextBlock x:Name="SplashTitle"
+                           Text="PIX Float"
+                           FontSize="26"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource Brush.TextPrimary}"
+                           HorizontalAlignment="Center"
+                           Opacity="0"/>
+                <TextBlock x:Name="SplashTagline"
+                           Text="Your Work. Your Visuals. Your Control."
+                           FontSize="12"
+                           Foreground="{StaticResource Brush.TextMuted}"
+                           HorizontalAlignment="Center"
+                           Margin="0,8,0,24"
+                           Opacity="0"/>
+                <Border x:Name="SplashProgressTrack"
+                        Width="180"
+                        Height="2"
+                        Background="#33FFFFFF"
+                        HorizontalAlignment="Center">
+                    <Border x:Name="SplashProgress"
+                            Width="0"
+                            Height="2"
+                            Background="{StaticResource Brush.Accent}"
+                            HorizontalAlignment="Left"/>
+                </Border>
+            </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
-    </Border>
+</Border>
 </Window>

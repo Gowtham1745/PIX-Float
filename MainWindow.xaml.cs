@@ -55,6 +55,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     // Fade (stealth) percentage, default 100 (fully opaque)
     private int _fadePercent = 100;
 
+    // Splash screen state
+    private bool _splashDone;
+    private Storyboard? _splashStoryboard;
+
+    // Loading overlay state
+    private bool _isLoading;
+    private Storyboard? _spinnerStoryboard;
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public MainWindow()
@@ -95,6 +103,98 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         // Initialize fade overlay to default (fully opaque video)
         ApplyFade();
+
+        // Initialize loading spinner storyboard (infinite rotation)
+        _spinnerStoryboard = new Storyboard();
+        var spinnerRotate = new DoubleAnimation(0, 360, new Duration(TimeSpan.FromSeconds(0.9)))
+        {
+            RepeatBehavior = RepeatBehavior.Forever
+        };
+        Storyboard.SetTarget(spinnerRotate, LoadingSpinnerRotate);
+        Storyboard.SetTargetProperty(spinnerRotate, new PropertyPath(RotateTransform.AngleProperty));
+        _spinnerStoryboard.Children.Add(spinnerRotate);
+    }
+
+    private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_splashDone) return;
+
+        _splashStoryboard = new Storyboard();
+
+        // --- SplashLogo: fade 0->1, scale 0.85->1 over 0.5s with CubicEase EaseOut ---
+        var logoFade = new DoubleAnimation(0, 1, new Duration(TimeSpan.FromSeconds(0.5)));
+        Storyboard.SetTarget(logoFade, SplashLogo);
+        Storyboard.SetTargetProperty(logoFade, new PropertyPath(UIElement.OpacityProperty));
+
+        var logoScaleX = new DoubleAnimation(0.85, 1, new Duration(TimeSpan.FromSeconds(0.5)))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        Storyboard.SetTarget(logoScaleX, SplashLogo.RenderTransform);
+        Storyboard.SetTargetProperty(logoScaleX, new PropertyPath(ScaleTransform.ScaleXProperty));
+
+        var logoScaleY = new DoubleAnimation(0.85, 1, new Duration(TimeSpan.FromSeconds(0.5)))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        Storyboard.SetTarget(logoScaleY, SplashLogo.RenderTransform);
+        Storyboard.SetTargetProperty(logoScaleY, new PropertyPath(ScaleTransform.ScaleYProperty));
+
+        // --- SplashTitle: fade 0->1 starting at 0.3s over 0.4s ---
+        var titleFade = new DoubleAnimation(0, 1, new Duration(TimeSpan.FromSeconds(0.4)))
+        {
+            BeginTime = TimeSpan.FromSeconds(0.3)
+        };
+        Storyboard.SetTarget(titleFade, SplashTitle);
+        Storyboard.SetTargetProperty(titleFade, new PropertyPath(UIElement.OpacityProperty));
+
+        // --- SplashTagline: fade 0->1 starting at 0.5s over 0.4s ---
+        var taglineFade = new DoubleAnimation(0, 1, new Duration(TimeSpan.FromSeconds(0.4)))
+        {
+            BeginTime = TimeSpan.FromSeconds(0.5)
+        };
+        Storyboard.SetTarget(taglineFade, SplashTagline);
+        Storyboard.SetTargetProperty(taglineFade, new PropertyPath(UIElement.OpacityProperty));
+
+        // --- SplashProgress: width 0->180 from 0.3s to 1.5s ---
+        var progressWidth = new DoubleAnimation(0, 180, new Duration(TimeSpan.FromSeconds(1.2)))
+        {
+            BeginTime = TimeSpan.FromSeconds(0.3)
+        };
+        Storyboard.SetTarget(progressWidth, SplashProgress);
+        Storyboard.SetTargetProperty(progressWidth, new PropertyPath(WidthProperty));
+
+        // --- Fade out the whole overlay starting at 1.6s over 0.35s ---
+        var overlayFadeOut = new DoubleAnimation(1, 0, new Duration(TimeSpan.FromSeconds(0.35)))
+        {
+            BeginTime = TimeSpan.FromSeconds(1.6)
+        };
+        Storyboard.SetTarget(overlayFadeOut, SplashOverlay);
+        Storyboard.SetTargetProperty(overlayFadeOut, new PropertyPath(UIElement.OpacityProperty));
+
+        _splashStoryboard.Children.Add(logoFade);
+        _splashStoryboard.Children.Add(logoScaleX);
+        _splashStoryboard.Children.Add(logoScaleY);
+        _splashStoryboard.Children.Add(titleFade);
+        _splashStoryboard.Children.Add(taglineFade);
+        _splashStoryboard.Children.Add(progressWidth);
+        _splashStoryboard.Children.Add(overlayFadeOut);
+
+        _splashStoryboard.Completed += (_, __) =>
+        {
+            SplashOverlay.Visibility = Visibility.Collapsed;
+            _splashDone = true;
+        };
+
+        _splashStoryboard.Begin();
+    }
+
+    private void SkipSplash()
+    {
+        if (_splashDone) return;
+        _splashDone = true;
+        _splashStoryboard?.Stop();
+        SplashOverlay.Visibility = Visibility.Collapsed;
     }
 
     // ---- Custom title bar ----
@@ -299,6 +399,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             selectedMediaPath = dialog.FileName;
 
+            // Show loading overlay immediately so the user gets feedback
+            SkipSplash();
+            ShowLoading();
+
             try
             {
                 ResetTimeline();
@@ -362,8 +466,27 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             FadeOverlay.Opacity = overlayOpacity;
     }
 
+    private void ShowLoading()
+    {
+        if (_isLoading) return;
+        _isLoading = true;
+        LoadingOverlay.Visibility = Visibility.Visible;
+        _spinnerStoryboard?.Begin();
+    }
+
+    private void HideLoading()
+    {
+        if (!_isLoading) return;
+        _isLoading = false;
+        _spinnerStoryboard?.Stop();
+        LoadingOverlay.Visibility = Visibility.Collapsed;
+    }
+
     private void VideoPlayer_MediaOpened(object sender, RoutedEventArgs e)
     {
+        // Hide loading overlay as soon as media is ready
+        HideLoading();
+
         // Set timeline maximum to media duration
         if (VideoPlayer.NaturalDuration.HasTimeSpan)
         {
@@ -417,6 +540,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void Stop_Click(object sender, RoutedEventArgs e)
     {
+        HideLoading();
         CloseMedia();
     }
 
@@ -432,7 +556,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void VideoPlayer_MediaFailed(object sender, ExceptionRoutedEventArgs e)
     {
+        HideLoading();
         ShowErrorState("Unable to play this media. The file format or codec may not be supported.");
+    }
+
+    private void VideoPlayer_BufferingStarted(object sender, RoutedEventArgs e)
+    {
+        ShowLoading();
+    }
+
+    private void VideoPlayer_BufferingEnded(object sender, RoutedEventArgs e)
+    {
+        HideLoading();
     }
 
     // ---- Timeline / Seek ----
@@ -623,6 +758,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+
+        // Skip splash if user presses Esc during startup animation
+        if (!_splashDone && e.Key == Key.Escape)
+        {
+            SkipSplash();
+            e.Handled = true;
+            return;
+        }
 
         if (e.Key == Key.Escape && _isFullScreen)
         {

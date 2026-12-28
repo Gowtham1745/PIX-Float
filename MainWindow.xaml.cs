@@ -65,7 +65,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private Storyboard? _spinnerStoryboard;
 
     // Floating mode chrome auto-hide
-    private bool _floatingChromeVisible;
     private readonly DispatcherTimer _floatingHideTimer;
     private bool _floatingDragStarted;
     private bool _floatingDidDrag;
@@ -988,8 +987,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ControlBar.Visibility = Visibility.Visible;
         ControlBar.IsHitTestVisible = true;
 
-        _floatingChromeVisible = true;
-
         // Center play overlay follows existing paused logic
         if (!_isPlaying)
         {
@@ -1005,6 +1002,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void HideFloatingChrome()
     {
         if (!IsFloatingMode) return;
+
+        FloatingTopBar.BeginAnimation(OpacityProperty, null);
+        ControlBar.BeginAnimation(OpacityProperty, null);
 
         var fadeOut = new DoubleAnimation
         {
@@ -1029,7 +1029,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         FloatingTopBar.BeginAnimation(OpacityProperty, fadeOut);
         ControlBar.BeginAnimation(OpacityProperty, fadeOut);
 
-        _floatingChromeVisible = false;
         Cursor = Cursors.None;
     }
 
@@ -1135,6 +1134,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (VideoPlayer.Source == null)
         {
             PlayPauseButton.Content = "▶  Play";
+            FloatingPlayPauseButton.Content = "▶";
             PlayPauseButton.IsEnabled = false;
             StopButton.IsEnabled = false;
             _isPlaying = false;
@@ -1147,11 +1147,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (_isPlaying)
         {
             PlayPauseButton.Content = "⏸  Pause";
+            FloatingPlayPauseButton.Content = "⏸";
             CenterPlayOverlay.Visibility = Visibility.Collapsed;
         }
         else
         {
             PlayPauseButton.Content = "▶  Play";
+            FloatingPlayPauseButton.Content = "▶";
             CenterPlayOverlay.Visibility = Visibility.Visible;
         }
     }

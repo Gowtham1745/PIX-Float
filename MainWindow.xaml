@@ -525,7 +525,7 @@
                                 <Button x:Name="FloatingHideButton"
                                         Content="−"
                                         Click="Hide_Click"
-                                        Style="{StaticResource ModeToggleButton}"
+                                        Style="{StaticResource ControlButton}"
                                         FontSize="16"
                                         Padding="6,4"
                                         Margin="0,0,6,0"/>
@@ -533,7 +533,7 @@
                                 <Button x:Name="FloatingCloseButton"
                                         Content="✕"
                                         Click="Close_Click"
-                                        Style="{StaticResource ModeToggleButton}"
+                                        Style="{StaticResource CloseWindowButton}"
                                         FontSize="14"
                                         Padding="6,4"/>
                             </StackPanel>

@@ -127,18 +127,12 @@
                         </Style>
                     </StackPanel.Style>
                     <Image Source="pix-float-logo.png"
-                           Width="28"
-                           Height="28"
+                           Height="32"
+                           MaxWidth="160"
+                           Stretch="Uniform"
                            RenderOptions.BitmapScalingMode="HighQuality"
                            VerticalAlignment="Center"
                            Opacity="0.9"/>
-                    <TextBlock Text="PIX Float"
-                               FontSize="15"
-                               FontWeight="SemiBold"
-                               Foreground="{StaticResource Brush.TextPrimary}"
-                               VerticalAlignment="Center"
-                               Margin="10,0,0,0"
-                               Style="{StaticResource DesktopOnly}"/>
                 </StackPanel>
 
                 <!-- Right: actions -->
@@ -183,17 +177,12 @@
                 <StackPanel VerticalAlignment="Center"
                             HorizontalAlignment="Center">
                     <Image Source="pix-float-logo.png"
-                           Width="96"
-                           Height="96"
+                           MaxWidth="520"
+                           MaxHeight="220"
+                           Stretch="Uniform"
+                           HorizontalAlignment="Center"
                            RenderOptions.BitmapScalingMode="HighQuality"
-                           Opacity="1"
-                           Margin="0,0,0,24"/>
-
-                    <TextBlock Text="PIX Float"
-                               FontSize="34"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource Brush.TextPrimary}"
-                               HorizontalAlignment="Center"/>
+                           Margin="0,0,0,8"/>
 
                     <TextBlock Text="Your Work. Your Visuals. Your Control."
                                FontSize="14"
@@ -465,8 +454,10 @@
                         HorizontalAlignment="Center">
                 <Image x:Name="SplashLogo"
                        Source="pix-float-logo.png"
-                       Width="96"
-                       Height="96"
+                       MaxWidth="520"
+                       MaxHeight="220"
+                       Stretch="Uniform"
+                       HorizontalAlignment="Center"
                        RenderOptions.BitmapScalingMode="HighQuality"
                        Opacity="0"
                        RenderTransformOrigin="0.5,0.5"
@@ -476,20 +467,21 @@
                     </Image.RenderTransform>
                 </Image>
                 <TextBlock x:Name="SplashTitle"
+                           Visibility="Collapsed"
                            Text="PIX Float"
                            FontSize="26"
                            FontWeight="Bold"
                            Foreground="{StaticResource Brush.TextPrimary}"
                            HorizontalAlignment="Center"
                            Opacity="0"/>
-                <TextBlock x:Name="SplashTagline"
+                <TextBlock x:Name="SplashTagline" Visibility="Collapsed"
                            Text="Your Work. Your Visuals. Your Control."
                            FontSize="12"
                            Foreground="{StaticResource Brush.TextMuted}"
                            HorizontalAlignment="Center"
                            Margin="0,8,0,24"
                            Opacity="0"/>
-                <Border x:Name="SplashProgressTrack"
+                <Border x:Name="SplashProgressTrack" Visibility="Collapsed"
                         Width="180"
                         Height="2"
                         Background="#33FFFFFF"

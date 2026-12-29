@@ -5,10 +5,10 @@ using System.Windows.Input;
 
 namespace PIX.Float;
 
-// Adds the YouTube entry point without changing the local player code
+// Hosts YouTube inside the main window without changing the local player code
 public partial class MainWindow
 {
-    private YouTubeWindow? _youTube;
+    private YouTubeView? _youTube;
 
     protected override void OnContentRendered(EventArgs e)
     {
@@ -22,20 +22,24 @@ public partial class MainWindow
         var command = new RoutedCommand();
         CommandBindings.Add(new CommandBinding(command, (_, _) => OpenYouTube()));
         InputBindings.Add(new KeyBinding(command, Key.Y, ModifierKeys.Control));
+
+        // Opening a local file leaves YouTube
+        PlayerPanel.IsVisibleChanged += (_, _) => { if (PlayerPanel.IsVisible && _youTube?.IsVisible == true) _youTube.Leave(); };
+        StateChanged += async (_, _) => { if (WindowState == WindowState.Minimized && _youTube != null) await _youTube.Run("player?.pauseVideo()"); };
     }
 
     private void OpenYouTube()
     {
-        if (_isPlaying) PlayPause_Click(this, new RoutedEventArgs()); // pause local media
+        if (VideoPlayer.Source != null) Stop_Click(this, new RoutedEventArgs());
 
         if (_youTube == null)
         {
-            _youTube = new YouTubeWindow { Owner = null };
-            _youTube.Closed += (_, _) => _youTube = null;
-            Closed += (_, _) => _youTube?.Close();
-            _youTube.Show();
+            _youTube = new YouTubeView();
+            Grid.SetRow(_youTube, 1);
+            Panel.SetZIndex(_youTube, 5);
+            RootGrid.Children.Add(_youTube);
         }
-        _youTube.WindowState = WindowState.Normal;
-        _youTube.Activate();
+        _youTube.Visibility = Visibility.Visible;
+        if (_youTube.IsLoaded) _youTube.ApplyFade();
     }
 }

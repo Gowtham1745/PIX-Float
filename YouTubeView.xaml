@@ -1,0 +1,54 @@
+﻿<UserControl x:Class="PIX.Float.YouTubeView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf" Background="#0B0E14" Foreground="White">
+ <UserControl.Resources>
+  <Style x:Key="B" TargetType="Button"><Setter Property="Foreground" Value="White"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Focusable" Value="False"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="b" MinWidth="34" Height="34" CornerRadius="17" Background="Transparent" Padding="8,0"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#33FFFFFF"/></Trigger></ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter></Style>
+ </UserControl.Resources>
+ <DockPanel>
+  <DockPanel x:Name="LinkBar" DockPanel.Dock="Top" Margin="8">
+   <Button DockPanel.Dock="Left" Content="Back to local" Style="{StaticResource B}" Click="Back_Click"/>
+   <Button DockPanel.Dock="Right" Content="Library" Style="{StaticResource B}" Click="Library_Click"/>
+   <Button DockPanel.Dock="Right" Content="Play" Style="{StaticResource B}" Click="Load_Click"/>
+   <TextBox x:Name="UrlBox" Height="32" Margin="8,0" Padding="10,0" VerticalContentAlignment="Center" Background="#1A2434" Foreground="White" CaretBrush="White" BorderBrush="#33FFFFFF" KeyDown="Url_KeyDown"/>
+  </DockPanel>
+  <DockPanel x:Name="Side" DockPanel.Dock="Right" Width="260" Margin="6,0,0,0">
+   <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+    <Button Content="History" Style="{StaticResource B}" Click="History_Click"/>
+    <Button Content="For you" Style="{StaticResource B}" Click="ForYou_Click"/>
+    <Button Content="Clear" Style="{StaticResource B}" Click="Clear_Click"/>
+   </StackPanel>
+   <DockPanel x:Name="KeyPanel" DockPanel.Dock="Bottom" Margin="6" Visibility="Collapsed">
+    <Button DockPanel.Dock="Right" Content="Save" Style="{StaticResource B}" Click="SaveKey_Click"/>
+    <PasswordBox x:Name="KeyBox" ToolTip="YouTube Data API key"/>
+   </DockPanel>
+   <ListBox x:Name="Items" Background="Transparent" BorderThickness="0" Foreground="White" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Item_Selected">
+    <ListBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" Margin="0,3">
+     <Image Source="{Binding Thumb}" Width="96" Height="54" Stretch="UniformToFill"/>
+     <TextBlock Text="{Binding Title}" Width="130" MaxHeight="54" Margin="8,0,0,0" TextWrapping="Wrap" FontSize="11"/>
+    </StackPanel></DataTemplate></ListBox.ItemTemplate>
+   </ListBox>
+  </DockPanel>
+  <StackPanel x:Name="Bar" DockPanel.Dock="Bottom" Margin="8,4">
+   <DockPanel><TextBlock x:Name="Now" Text="0:00" DockPanel.Dock="Left" VerticalAlignment="Center"/><TextBlock x:Name="Total" Text="0:00" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+    <Slider x:Name="Timeline" Style="{StaticResource TimelineSlider}" Margin="8,0" IsMoveToPointEnabled="True" Focusable="False" ValueChanged="Seek_Changed"/></DockPanel>
+   <WrapPanel>
+<Button ToolTip="Play / pause" Click="Toggle_Click" Style="{StaticResource B}"><Path Data="M7,4 L20,12 L7,20 Z M2,4" Fill="White" Width="14" Height="14" Stretch="Uniform"/></Button>
+<Button ToolTip="Stop" Click="Stop_Click" Style="{StaticResource B}"><Path Data="M6,6 H18 V18 H6 Z" Fill="White" Width="14" Height="14" Stretch="Uniform"/></Button>
+<Button ToolTip="Back 10 s" Click="Rewind_Click" Style="{StaticResource B}"><Path Data="M11,6 L3,12 L11,18 Z M21,6 L13,12 L21,18 Z" Fill="White" Width="14" Height="14" Stretch="Uniform"/></Button>
+<Button ToolTip="Forward 10 s" Click="Forward_Click" Style="{StaticResource B}"><Path Data="M3,6 L11,12 L3,18 Z M13,6 L21,12 L13,18 Z" Fill="White" Width="14" Height="14" Stretch="Uniform"/></Button>
+<Button ToolTip="Mute" Click="Mute_Click" Style="{StaticResource B}"><Path Data="M3,9 H7 L12,5 V19 L7,15 H3 Z M16,8 H18 V16 H16 Z" Fill="White" Width="14" Height="14" Stretch="Uniform"/></Button>
+    <Slider x:Name="Volume" Style="{StaticResource ModernSlider}" Width="80" Value="100" Maximum="100" VerticalAlignment="Center" Focusable="False" ValueChanged="Volume_Changed"/>
+    <TextBlock Text="Fade" Margin="14,0,6,0" VerticalAlignment="Center"/>
+    <Slider x:Name="Fade" Style="{StaticResource ModernSlider}" Width="90" Minimum="15" Maximum="100" Value="100" VerticalAlignment="Center" Focusable="False" ValueChanged="Fade_Changed"/>
+    <Button Content="Mini" Style="{StaticResource B}" Click="Mini_Click"/>
+    <Button Content="Full screen" Style="{StaticResource B}" Click="Full_Click"/>
+   </WrapPanel>
+   <TextBlock x:Name="Status" Foreground="#AEB8C8" FontSize="11" TextTrimming="CharacterEllipsis" Text="Paste a YouTube link and press Enter."/>
+  </StackPanel>
+  <wv:WebView2CompositionControl x:Name="Web"/>
+ </DockPanel>
+</UserControl>

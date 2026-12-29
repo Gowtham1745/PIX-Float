@@ -9,6 +9,34 @@ namespace PIX.Float;
 public partial class MainWindow
 {
     private YouTubeView? _youTube;
+    private System.Windows.Media.Brush? _frameBrush;
+    private Thickness _rootMargin;
+
+    private void SetCleanView(bool clean)
+    {
+        // Hide the welcome screen behind YouTube so it cannot show through
+        foreach (UIElement child in RootGrid.Children)
+        {
+            if (child != _youTube && Grid.GetRow(child) == 1) child.Opacity = clean ? 0 : 1;
+        }
+
+        if (clean)
+        {
+            _frameBrush = WindowFrame.Background;
+            _rootMargin = RootGrid.Margin;
+            WindowFrame.Background = System.Windows.Media.Brushes.Transparent;
+            RootGrid.Margin = new Thickness(0);
+            TopBar.Visibility = Footer.Visibility = Visibility.Collapsed;
+        }
+        else if (_frameBrush != null)
+        {
+            WindowFrame.Background = _frameBrush;
+            RootGrid.Margin = _rootMargin;
+            TopBar.ClearValue(VisibilityProperty);
+            Footer.ClearValue(VisibilityProperty);
+            _frameBrush = null;
+        }
+    }
 
     protected override void OnContentRendered(EventArgs e)
     {
@@ -34,7 +62,7 @@ public partial class MainWindow
 
         if (_youTube == null)
         {
-            _youTube = new YouTubeView();
+            _youTube = new YouTubeView { CleanChanged = SetCleanView };
             Grid.SetRow(_youTube, 1);
             Panel.SetZIndex(_youTube, 5);
             RootGrid.Children.Add(_youTube);

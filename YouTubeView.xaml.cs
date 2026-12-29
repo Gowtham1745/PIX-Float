@@ -4,11 +4,14 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 
 namespace PIX.Float;
@@ -30,6 +33,15 @@ public partial class YouTubeView : UserControl
     private bool _updating, _muted, _mini, _full;
     private string _lastId = "";
     private Rect _before;
+    private bool _playing, _clean, _library = true;
+    private Point _lastCursor;
+    private DateTime _lastActive = DateTime.Now;
+
+    /// <summary>Tells the main window to hide or show its top bar and footer.</summary>
+    public Action<bool>? CleanChanged;
+
+    [StructLayout(LayoutKind.Sequential)] private struct CursorPoint { public int X, Y; }
+    [DllImport("user32.dll")] private static extern bool GetCursorPos(out CursorPoint point);
 
     private const string Page = """
 <!DOCTYPE html><html><head><meta name="referrer" content="strict-origin-when-cross-origin">
@@ -54,6 +66,57 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.'}); docume
         try { _history = JsonSerializer.Deserialize<List<Video>>(File.ReadAllText(HistoryFile)) ?? new(); }
         catch { /* first run or damaged file */ }
         Items.ItemsSource = _history;
+
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        timer.Tick += (_, _) => Watch();
+        timer.Start();
+        SizeChanged += (_, _) => Arrange();
+    }
+
+    // Video only: everything else hides while playing, and returns when the mouse moves over the window
+    private void Watch()
+    {
+        if (!IsVisible || PresentationSource.FromVisual(this) == null || Main.WindowState == WindowState.Minimized) return;
+
+        GetCursorPos(out var c);
+        var p = Main.PointFromScreen(new Point(c.X, c.Y));
+        var inside = p.X >= 0 && p.Y >= 0 && p.X <= Main.ActualWidth && p.Y <= Main.ActualHeight;
+        if (inside && (p != _lastCursor || Mouse.LeftButton == MouseButtonState.Pressed)) _lastActive = DateTime.Now;
+        _lastCursor = p;
+
+        var clean = _playing && !UrlBox.IsKeyboardFocused && !KeyBox.IsKeyboardFocused
+                    && !(inside && DateTime.Now - _lastActive < TimeSpan.FromSeconds(2.5));
+        if (clean == _clean) return;
+
+        _clean = clean;
+        CleanChanged?.Invoke(clean);
+        Arrange();
+    }
+
+    // Decides what is visible for the current window size
+    private void Arrange()
+    {
+        var small = Main != null && (Main.ActualHeight < 420 || Main.ActualWidth < 640);
+        Visibility Show(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+
+        LinkBar.Visibility = Show(!_clean && !small && !_full && !_mini);
+        Side.Visibility = Show(!_clean && !small && !_full && !_mini && _library);
+        Bar.Visibility = Show(!_clean);
+        TimelineRow.Visibility = Status.Visibility = Show(!small);
+        Volume.Visibility = Show(!small);
+        Background = _clean ? Brushes.Transparent : new SolidColorBrush(Color.FromRgb(11, 14, 20));
+
+        if (_clean)
+        {
+            // Exactly the video's 16:9 shape, so no empty bars are drawn around it
+            var width = Math.Min(ActualWidth, ActualHeight * 16 / 9);
+            Web.Width = width;
+            Web.Height = width * 9 / 16;
+        }
+        else
+        {
+            Web.Width = Web.Height = double.NaN;
+        }
     }
 
     private Window Main => Window.GetWindow(this)!;
@@ -86,6 +149,7 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.'}); docume
     private async Task Play(string video, string list)
     {
         Status.Text = "Loading...";
+        Keyboard.ClearFocus();
         if (!await (_ready ??= StartAsync())) { _ready = null; return; }
         await Run($"load({JsonSerializer.Serialize(video)},{JsonSerializer.Serialize(list)})");
     }
@@ -106,7 +170,9 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.'}); docume
 
         var id = r.GetProperty("id").GetString()!;
         var title = r.GetProperty("title").GetString()!;
-        if (r.GetProperty("s").GetInt32() != 1 || title == "") return;   // 1 = playing
+        var state = r.GetProperty("s").GetInt32();
+        _playing = state == 1 || (state == 3 && _playing);   // 1 = playing, 3 = buffering
+        if (state != 1 || title == "") return;
         Status.Text = title;
         if (id == _lastId) return;
 
@@ -185,7 +251,7 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.'}); docume
     private async void Mute_Click(object s, RoutedEventArgs e) { _muted = !_muted; await Run(_muted ? "player?.mute()" : "player?.unMute()"); }
     private async void Volume_Changed(object s, RoutedPropertyChangedEventArgs<double> e) { if (IsLoaded) await Run($"player?.setVolume({(int)e.NewValue})"); }
     private async void Seek_Changed(object s, RoutedPropertyChangedEventArgs<double> e) { if (!_updating && IsLoaded) await Run($"player?.seekTo({(int)e.NewValue},true)"); }
-    private void Library_Click(object s, RoutedEventArgs e) => Side.Visibility = Side.IsVisible ? Visibility.Collapsed : Visibility.Visible;
+    private void Library_Click(object s, RoutedEventArgs e) { _library = !_library; Arrange(); }
 
     // Fades the whole window, title bar included
     private void Fade_Changed(object s, RoutedPropertyChangedEventArgs<double> e) { if (IsLoaded) Main.Opacity = e.NewValue / 100; }
@@ -201,20 +267,23 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.'}); docume
         if (_mini) { _before = new Rect(w.Left, w.Top, w.Width, w.Height); w.Width = 480; w.Height = 440; }
         else { w.Width = _before.Width; w.Height = _before.Height; }
         w.Topmost = _mini;
-        Side.Visibility = LinkBar.Visibility = _mini ? Visibility.Collapsed : Visibility.Visible;
+        Arrange();
     }
 
     private void Full_Click(object s, RoutedEventArgs e)
     {
         _full = !_full;
         Main.WindowState = _full ? WindowState.Maximized : WindowState.Normal;
-        Side.Visibility = LinkBar.Visibility = _full || _mini ? Visibility.Collapsed : Visibility.Visible;
+        Arrange();
     }
 
     public async void Leave()
     {
         if (_mini) Mini_Click(this, new RoutedEventArgs());
         if (_full) Full_Click(this, new RoutedEventArgs());
+        _playing = _clean = false;
+        CleanChanged?.Invoke(false);
+        Arrange();
         Visibility = Visibility.Collapsed;
         Main.Opacity = 1;
         await Run("player?.pauseVideo()");

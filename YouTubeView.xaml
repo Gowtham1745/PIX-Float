@@ -7,32 +7,30 @@
     <Border x:Name="b" MinWidth="34" Height="34" CornerRadius="17" Background="Transparent" Padding="8,0"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
     <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#33FFFFFF"/></Trigger></ControlTemplate.Triggers>
    </ControlTemplate></Setter.Value></Setter></Style>
+  <Style x:Key="Card" TargetType="Button"><Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="White"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="c" Padding="6" CornerRadius="10" Background="Transparent" BorderThickness="1" BorderBrush="Transparent"><ContentPresenter/></Border>
+    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="c" Property="Background" Value="{StaticResource Brush.SurfaceGlass}"/><Setter TargetName="c" Property="BorderBrush" Value="{StaticResource Brush.Border}"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="c" Property="BorderBrush" Value="{StaticResource Brush.Accent}"/></Trigger></ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter></Style>
+  <DataTemplate x:Key="VideoCard">
+   <Button Style="{StaticResource Card}" Click="Card_Click" ToolTip="{Binding Title}">
+    <StackPanel Width="208">
+     <Grid Width="208" Height="117" ClipToBounds="True" Background="#1A2434">
+      <Image Source="{Binding Thumb}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="4" Padding="4,1" CornerRadius="3" Background="#CC000000">
+       <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Duration}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
+       <TextBlock Text="{Binding Duration}" FontSize="11" Foreground="White"/>
+      </Border>
+     </Grid>
+     <TextBlock Text="{Binding Title}" Height="34" Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
+     <TextBlock Text="{Binding Channel}" FontSize="11" Foreground="{StaticResource Brush.TextSecondary}" TextTrimming="CharacterEllipsis"/>
+    </StackPanel>
+   </Button>
+  </DataTemplate>
  </UserControl.Resources>
+ <Grid>
  <DockPanel>
-  <DockPanel x:Name="LinkBar" DockPanel.Dock="Top" Margin="8">
-   <Button DockPanel.Dock="Left" Content="Back to local" Style="{StaticResource B}" Click="Back_Click"/>
-   <Button DockPanel.Dock="Right" Content="Library" Style="{StaticResource B}" Click="Library_Click"/>
-   <Button DockPanel.Dock="Right" Content="Play" Style="{StaticResource B}" Click="Load_Click"/>
-   <TextBox x:Name="UrlBox" Height="32" Margin="8,0" Padding="10,0" VerticalContentAlignment="Center" Background="#1A2434" Foreground="White" CaretBrush="White" BorderBrush="#33FFFFFF" KeyDown="Url_KeyDown"/>
-  </DockPanel>
-  <DockPanel x:Name="Side" DockPanel.Dock="Right" Width="260" Margin="6,0,0,0">
-   <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
-    <Button Content="History" Style="{StaticResource B}" Click="History_Click"/>
-    <Button Content="For you" Style="{StaticResource B}" Click="ForYou_Click"/>
-    <Button Content="Clear" Style="{StaticResource B}" Click="Clear_Click"/>
-   </StackPanel>
-   <DockPanel x:Name="KeyPanel" DockPanel.Dock="Bottom" Margin="6" Visibility="Collapsed">
-    <Button DockPanel.Dock="Right" Content="Save" Style="{StaticResource B}" Click="SaveKey_Click"/>
-    <PasswordBox x:Name="KeyBox" ToolTip="YouTube Data API key"/>
-   </DockPanel>
-   <TextBlock x:Name="Notice" DockPanel.Dock="Bottom" Margin="8,4" Foreground="#AEB8C8" FontSize="11" TextWrapping="Wrap"/>
-   <ListBox x:Name="Items" Background="Transparent" BorderThickness="0" Foreground="White" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Item_Selected">
-    <ListBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" Margin="0,3">
-     <Image Source="{Binding Thumb}" Width="96" Height="54" Stretch="UniformToFill"/>
-     <TextBlock Text="{Binding Title}" Width="130" MaxHeight="54" Margin="8,0,0,0" TextWrapping="Wrap" FontSize="11"/>
-    </StackPanel></DataTemplate></ListBox.ItemTemplate>
-   </ListBox>
-  </DockPanel>
   <Grid>
    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <Grid x:Name="VideoHost"><wv:WebView2CompositionControl x:Name="Web"/></Grid>
@@ -54,12 +52,53 @@
       <Button Content="{StaticResource Icon.Mini}" ToolTip="Mini player" Click="Mini_Click" Style="{StaticResource IconButton}"/>
       <Button x:Name="FullButton" Content="{StaticResource Icon.FullScreen}" ToolTip="Full screen" Click="Full_Click" Style="{StaticResource IconButton}"/>
       <ToggleButton x:Name="PinButton" Content="{StaticResource Icon.Pin}" ToolTip="Always on top" Click="Pin_Click" Visibility="Collapsed" Style="{StaticResource IconToggle}"/>
-      <Button x:Name="LocalButton" Content="← Local" Click="Back_Click" Visibility="Collapsed" Style="{StaticResource B}"/>
+      <Button Content="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" ToolTip="Back to browse (Esc)" Click="Browse_Click" Style="{StaticResource B}"/>
+      <Button x:Name="LocalButton" Content="← Local" Click="Back_Click" Style="{StaticResource B}"/>
       <Button x:Name="CloseButton" Content="{StaticResource Icon.Close}" ToolTip="Close" Click="Close_Click" Visibility="Collapsed" Style="{StaticResource CloseIconButton}"/>
      </WrapPanel>
-     <TextBlock x:Name="Status" Foreground="#AEB8C8" FontSize="11" TextTrimming="CharacterEllipsis" Text="Paste a YouTube link and press Enter."/>
+     <TextBlock x:Name="Status" Foreground="#AEB8C8" FontSize="11" TextTrimming="CharacterEllipsis" Text=""/>
     </StackPanel>
    </Border>
   </Grid>
  </DockPanel>
+
+ <!-- Browse screen: lies over the player, so the single WebView2 stays loaded -->
+ <Grid x:Name="Browse" Background="#0B0E14">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <DockPanel Margin="8">
+   <Button DockPanel.Dock="Left" Content="← Local" Click="Back_Click" Style="{StaticResource B}"/>
+   <Button DockPanel.Dock="Right" Content="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" ToolTip="Search" Click="Search_Click" Style="{StaticResource B}"/>
+   <Grid Margin="8,0">
+    <TextBox x:Name="UrlBox" Height="34" Padding="10,0" VerticalContentAlignment="Center" Background="#1A2434" Foreground="White" CaretBrush="White" BorderBrush="#33FFFFFF" KeyDown="Url_KeyDown" TextChanged="Url_TextChanged"/>
+    <TextBlock x:Name="Placeholder" Text="Search YouTube…" Margin="14,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{StaticResource Brush.TextSecondary}"/>
+   </Grid>
+  </DockPanel>
+  <Border x:Name="KeyPanel" Grid.Row="1" Visibility="Collapsed" Margin="8,0,8,8" Padding="10" CornerRadius="10" Background="{StaticResource Brush.SurfaceGlass}" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1">
+   <StackPanel>
+    <TextBlock Text="Add a free YouTube Data API v3 key to enable Search and Recommendations" TextWrapping="Wrap" Margin="0,0,0,6"/>
+    <DockPanel>
+     <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="Save" Click="SaveKey_Click" Style="{StaticResource B}"/>
+     <PasswordBox x:Name="KeyBox" Height="30" VerticalContentAlignment="Center" ToolTip="YouTube Data API key"/>
+    </DockPanel>
+   </StackPanel>
+  </Border>
+  <WrapPanel Grid.Row="2" Margin="8,0">
+   <Button x:Name="HomeTab" Content="Home / For You" Click="Home_Click" Style="{StaticResource B}"/>
+   <Button x:Name="HistoryTab" Content="History" Click="History_Click" Style="{StaticResource B}"/>
+   <Button x:Name="ClearSearchButton" Content="Clear search" Click="Home_Click" Visibility="Collapsed" Style="{StaticResource B}"/>
+   <Button x:Name="RefreshButton" Content="Refresh" Click="Refresh_Click" Style="{StaticResource B}"/>
+   <Button x:Name="ClearButton" Content="Clear history" Click="Clear_Click" Visibility="Collapsed" Style="{StaticResource B}"/>
+   <Button x:Name="ResumeButton" Content="Back to video" Click="Resume_Click" Visibility="Collapsed" Style="{StaticResource B}"/>
+  </WrapPanel>
+  <StackPanel Grid.Row="3" Margin="14,4">
+   <ProgressBar x:Name="Busy" Height="2" IsIndeterminate="True" Visibility="Collapsed" Foreground="{StaticResource Brush.Accent}" Background="Transparent" BorderThickness="0"/>
+   <TextBlock x:Name="Message" TextWrapping="Wrap" Foreground="{StaticResource Brush.TextSecondary}"/>
+  </StackPanel>
+  <ScrollViewer x:Name="Scroller" Grid.Row="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+   <ItemsControl x:Name="Items" Margin="4" ItemTemplate="{StaticResource VideoCard}">
+    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+   </ItemsControl>
+  </ScrollViewer>
+ </Grid>
+ </Grid>
 </UserControl>

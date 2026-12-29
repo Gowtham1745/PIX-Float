@@ -106,6 +106,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             WindowGlass.RemoveSystemButtons(this);
         };
 
+        // Floating mode chrome auto-hide timer (~2.5s idle)
+        _floatingHideTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(2500)
+        };
+        _floatingHideTimer.Tick += FloatingHideTimer_Tick;
+
+        // Must come after every timer is created, because it stops them
         ShowEmptyState();
 
         // Initialize fade overlay to default (fully opaque video)
@@ -121,12 +129,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         Storyboard.SetTargetProperty(spinnerRotate, new PropertyPath(RotateTransform.AngleProperty));
         _spinnerStoryboard.Children.Add(spinnerRotate);
 
-        // Floating mode chrome auto-hide timer (~2.5s idle)
-        _floatingHideTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(2500)
-        };
-        _floatingHideTimer.Tick += FloatingHideTimer_Tick;
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -231,7 +233,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void UpdateWindowFrame()
     {
         var maximized = WindowState == WindowState.Maximized;
-        MaximizeButton.Content = maximized ? "\uE923" : "\uE922";
         MaximizeButton.ToolTip = maximized ? "Restore" : "Maximize";
 
         // A maximized custom window hangs slightly off screen, so pad it back in
@@ -260,15 +261,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             {
                 isFloatingMode = value;
                 OnPropertyChanged();
-                UpdateModeButtonContent();
+                UpdateControlLayout();
             }
         }
-    }
-
-    private void UpdateModeButtonContent()
-    {
-        ModeToggle.Content = IsFloatingMode ? "Desktop" : "Switch to Floating Mode";
-        AlwaysOnTopToggle.Content = IsFloatingMode ? "📌" : "Always on top";
     }
 
     private void ModeToggle_Click(object sender, RoutedEventArgs e)
@@ -284,11 +279,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             _desktopHeight = ActualHeight;
         }
 
+        _floatingDragStarted = false;
+        _floatingDidDrag = false;
         IsFloatingMode = !IsFloatingMode;
         ModeToggle.IsChecked = IsFloatingMode;
 
         if (IsFloatingMode)
         {
+            _autoHideTimer.Stop();   // the desktop timer must not hide mini player buttons
             ApplyFloatingSize();
             ApplyFloatingLayout();
             ShowFloatingChrome();
@@ -298,7 +296,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             Width = _desktopWidth;
             Height = _desktopHeight;
             ApplyDesktopLayout();
-            HideFloatingChrome();
+
+            // Put the mini player buttons away and bring back the normal controls
+            _floatingHideTimer.Stop();
+            FloatingTopBar.Visibility = Visibility.Collapsed;
+            FloatingTopBar.IsHitTestVisible = false;
+            ControlBar.IsHitTestVisible = true;
+            Cursor = Cursors.Arrow;
+            ShowControls();
         }
 
         // Reapply fade opacity for the new layout
@@ -410,6 +415,71 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
+    // ---- Responsive controls ----
+
+    // Small windows show only the essential buttons
+    private void UpdateControlLayout()
+    {
+        var narrow = IsFloatingMode || ActualWidth < 640;
+        var tiny = IsFloatingMode && ActualWidth < 420;
+
+        StopButton.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+        VolumeSlider.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+        FullScreenButton.Visibility = IsFloatingMode ? Visibility.Collapsed : Visibility.Visible;
+        BackButton.Visibility = tiny && ActualWidth < 360 ? Visibility.Collapsed : Visibility.Visible;
+        ForwardButton.Visibility = BackButton.Visibility;
+    }
+
+    // ---- Skip and keyboard shortcuts ----
+
+    private void Back_Click(object sender, RoutedEventArgs e) => Skip(-10);
+
+    private void Forward_Click(object sender, RoutedEventArgs e) => Skip(10);
+
+    private void Skip(double seconds)
+    {
+        if (VideoPlayer.Source == null || !VideoPlayer.NaturalDuration.HasTimeSpan) return;
+
+        var duration = VideoPlayer.NaturalDuration.TimeSpan.TotalSeconds;
+        var target = Math.Clamp(VideoPlayer.Position.TotalSeconds + seconds, 0, duration);
+        VideoPlayer.Position = TimeSpan.FromSeconds(target);
+        SetTimeline(target);
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+
+        var ctrl = Keyboard.Modifiers == ModifierKeys.Control;
+        if (ctrl && e.Key == Key.O)
+        {
+            OpenVideo_Click(this, e);
+            e.Handled = true;
+            return;
+        }
+
+        if (!_splashDone || VideoPlayer.Source == null) return;
+
+        switch (e.Key)
+        {
+            case Key.Space: PlayPause_Click(this, e); break;
+            case Key.Left: Skip(-10); break;
+            case Key.Right: Skip(10); break;
+            case Key.Up when ctrl: FadeSlider.Value += 5; break;
+            case Key.Down when ctrl: FadeSlider.Value -= 5; break;
+            case Key.Up: VolumeSlider.Value += 5; break;
+            case Key.Down: VolumeSlider.Value -= 5; break;
+            case Key.M: Mute_Click(this, e); break;
+            case Key.F when !IsFloatingMode:
+                FullScreenButton.IsChecked = !_isFullScreen;
+                ToggleFullScreen();
+                break;
+            default: return;
+        }
+
+        e.Handled = true;
+    }
+
     // ---- State management ----
 
     private void ShowEmptyState()
@@ -426,10 +496,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _positionUpdateTimer.Stop();
         _isPlaying = false;
         Cursor = Cursors.Arrow;
+        ModeToggle.IsEnabled = false;
     }
 
     private void ShowPlayerState()
     {
+        ModeToggle.IsEnabled = true;
         EmptyStatePanel.Visibility = Visibility.Collapsed;
         PlayerPanel.Visibility = Visibility.Visible;
         VideoPlayer.Visibility = Visibility.Visible;
@@ -475,28 +547,41 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (dialog.ShowDialog() == true)
         {
-            selectedMediaPath = dialog.FileName;
+            LoadMedia(dialog.FileName);
+        }
+    }
 
-            // Show loading overlay immediately so the user gets feedback
-            SkipSplash();
-            ShowLoading();
+    private void Window_Drop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files && File.Exists(files[0]))
+        {
+            LoadMedia(files[0]);
+        }
+    }
 
-            try
-            {
-                ResetTimeline();
-                _videoWidth = 0;
-                _videoHeight = 0;
-                ApplyVolume();
-                VideoPlayer.Source = new Uri(selectedMediaPath);
-                SelectedFileText.Text = Path.GetFileName(selectedMediaPath);
-                VideoPlayer.Play();
-                _isPlaying = true;
-                ShowPlayerState();
-            }
-            catch (Exception ex)
-            {
-                ShowErrorState($"Unable to load media: {ex.Message}");
-            }
+    private void LoadMedia(string path)
+    {
+        selectedMediaPath = path;
+
+        // Show loading overlay immediately so the user gets feedback
+        SkipSplash();
+        ShowLoading();
+
+        try
+        {
+            ResetTimeline();
+            _videoWidth = 0;
+            _videoHeight = 0;
+            ApplyVolume();
+            VideoPlayer.Source = new Uri(selectedMediaPath);
+            SelectedFileText.Text = Path.GetFileName(selectedMediaPath);
+            VideoPlayer.Play();
+            _isPlaying = true;
+            ShowPlayerState();
+        }
+        catch (Exception ex)
+        {
+            ShowErrorState($"Unable to load media: {ex.Message}");
         }
     }
 
@@ -510,6 +595,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void CloseMedia()
     {
         ExitFullScreen();
+
+        // The mini player has no welcome screen, so go back to the normal window
+        if (IsFloatingMode)
+        {
+            ModeToggle_Click(this, new RoutedEventArgs());
+        }
+
         VideoPlayer.Close();
         VideoPlayer.Source = null;
         ResetTimeline();
@@ -693,7 +785,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             _isMuted = false;
             MuteButton.IsChecked = false;
-            MuteButton.Content = "🔊";
+            MuteButton.Content = FindResource("Icon.Volume");
             VideoPlayer.IsMuted = false;
         }
 
@@ -724,7 +816,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             _isProgrammaticVolumeChange = false;
             VideoPlayer.IsMuted = true;
             VideoPlayer.Volume = 0;
-            MuteButton.Content = "🔇";
+            MuteButton.Content = FindResource("Icon.Mute");
         }
         else
         {
@@ -733,7 +825,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             _isProgrammaticVolumeChange = false;
             VideoPlayer.IsMuted = false;
             VideoPlayer.Volume = _volumeBeforeMute / 100.0;
-            MuteButton.Content = "🔊";
+            MuteButton.Content = FindResource("Icon.Volume");
         }
     }
 
@@ -797,7 +889,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         WindowFrame.Background = _savedFrameBackground;
         var chrome = WindowChrome.GetWindowChrome(this);
-        chrome.CaptionHeight = 42;
+        chrome.CaptionHeight = IsFloatingMode ? 0 : 42;
         chrome.ResizeBorderThickness = new Thickness(6);
         WindowGlass.RemoveSystemButtons(this);
         UpdateWindowFrame();
@@ -807,7 +899,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void AspectRatioLock_Click(object sender, RoutedEventArgs e)
     {
-        _isAspectRatioLocked = AspectRatioLockToggle.IsChecked == true;
+        _isAspectRatioLocked = FloatingRatioButton.IsChecked == true;
 
         if (_isAspectRatioLocked && IsFloatingMode && _videoWidth > 0)
         {
@@ -817,6 +909,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
     {
+        UpdateControlLayout();
+
         if (!_isAspectRatioLocked || _isResizing || !IsFloatingMode || _isFullScreen
             || WindowState != WindowState.Normal || _videoWidth <= 0 || _videoHeight <= 0)
         {
@@ -1001,7 +1095,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void HideFloatingChrome()
     {
-        if (!IsFloatingMode) return;
+        // Keep the buttons on screen while paused
+        if (!IsFloatingMode || !_isPlaying) return;
 
         FloatingTopBar.BeginAnimation(OpacityProperty, null);
         ControlBar.BeginAnimation(OpacityProperty, null);
@@ -1102,6 +1197,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
+        // A click without dragging toggles play/pause (the press was marked handled above)
+        if (_floatingDragStarted && !ControlBar.IsMouseOver && !FloatingTopBar.IsMouseOver)
+        {
+            PlayPause_Click(sender, e);
+        }
+
         _floatingDragStarted = false;
         _floatingDidDrag = false;
     }
@@ -1122,7 +1223,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (position >= duration)
         {
             _isPlaying = false;
-            PlayPauseButton.Content = "▶  Play";
+            PlayPauseButton.Content = FindResource("Icon.Play");
             CenterPlayOverlay.Visibility = Visibility.Visible;
         }
     }
@@ -1133,8 +1234,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (VideoPlayer.Source == null)
         {
-            PlayPauseButton.Content = "▶  Play";
-            FloatingPlayPauseButton.Content = "▶";
+            PlayPauseButton.Content = FindResource("Icon.Play");
             PlayPauseButton.IsEnabled = false;
             StopButton.IsEnabled = false;
             _isPlaying = false;
@@ -1146,14 +1246,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (_isPlaying)
         {
-            PlayPauseButton.Content = "⏸  Pause";
-            FloatingPlayPauseButton.Content = "⏸";
+            PlayPauseButton.Content = FindResource("Icon.Pause");
             CenterPlayOverlay.Visibility = Visibility.Collapsed;
         }
         else
         {
-            PlayPauseButton.Content = "▶  Play";
-            FloatingPlayPauseButton.Content = "▶";
+            PlayPauseButton.Content = FindResource("Icon.Play");
             CenterPlayOverlay.Visibility = Visibility.Visible;
         }
     }

@@ -1,7 +1,7 @@
 # PIX Float
 
 <p align="center">
-  <img src="pix-float-logo.png" alt="PIX Float logo" width="112" />
+  <img src="pix-float-logo.png" alt="PIX Float logo" width="420" />
 </p>
 
 <h3 align="center">Your Work. Your Visuals. Your Control.</h3>

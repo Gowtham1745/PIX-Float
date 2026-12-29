@@ -445,23 +445,25 @@
 
         <!-- Startup splash overlay — highest z-order, collapses after animation -->
         <Border x:Name="SplashOverlay"
+                Grid.RowSpan="3"
+                Margin="-20,0,-20,-16"
                 Panel.ZIndex="1000"
                 Visibility="Visible">
             <Grid>
                 <Border x:Name="SplashBackdrop"
-                        Background="#FF0B0E14"/>
+                        Background="#FF0B0E14"
+                        CornerRadius="{StaticResource Radius.Large}"/>
             <StackPanel VerticalAlignment="Center"
                         HorizontalAlignment="Center">
                 <Image x:Name="SplashLogo"
                        Source="pix-float-logo.png"
-                       MaxWidth="520"
-                       MaxHeight="220"
+                       MaxWidth="720"
                        Stretch="Uniform"
                        HorizontalAlignment="Center"
                        RenderOptions.BitmapScalingMode="HighQuality"
                        Opacity="0"
                        RenderTransformOrigin="0.5,0.5"
-                       Margin="0,0,0,24">
+                       Margin="40,0">
                     <Image.RenderTransform>
                         <ScaleTransform ScaleX="0.85" ScaleY="0.85"/>
                     </Image.RenderTransform>

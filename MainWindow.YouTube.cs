@@ -17,8 +17,15 @@ public partial class MainWindow
         // Hide the welcome screen behind YouTube so it cannot show through
         foreach (UIElement child in RootGrid.Children)
         {
-            if (child != _youTube && Grid.GetRow(child) == 1) child.Opacity = clean ? 0 : 1;
+            if (child != _youTube && Grid.GetRow(child) == 1)
+            {
+                child.Opacity = clean ? 0 : 1;
+                child.IsHitTestVisible = !clean;   // hidden buttons must not take clicks
+            }
         }
+
+        // Without a title bar, the top of the video must receive clicks instead of acting as a caption
+        System.Windows.Shell.WindowChrome.GetWindowChrome(this).CaptionHeight = clean ? 0 : 42;
 
         if (clean)
         {

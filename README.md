@@ -1,135 +1,190 @@
-﻿# PIX Float
-
-**Your Work. Your Visuals. Your Control.**
-
-PIX Float is a lightweight, professional Windows desktop floating video player. Watch local videos in a customizable, always-on-top window while working across other applications.
+# PIX Float
 
 <p align="center">
-  <img src="pix-float-logo.png" alt="PIX Float Logo" width="128"/>
+  <img src="pix-float-logo.png" alt="PIX Float logo" width="112" />
+</p>
+
+<h3 align="center">Your Work. Your Visuals. Your Control.</h3>
+
+<p align="center">
+  A lightweight Windows media player built around one idea: keep your videos close while you get things done.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Gowtham1745/PIX-Float"><img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-2878FF?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10 and 11" /></a>
+  <img src="https://img.shields.io/badge/Language-C%23-239120?style=for-the-badge&logo=csharp&logoColor=white" alt="C sharp" />
+  <img src="https://img.shields.io/badge/Framework-.NET%2010-512BD4?style=for-the-badge&logo=dotnet&logoColor=white" alt=".NET 10" />
+  <img src="https://img.shields.io/badge/UI-WPF-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="WPF" />
+  <img src="https://img.shields.io/badge/Status-In%20Development-8B5CF6?style=for-the-badge" alt="In development" />
+</p>
+
+<p align="center">
+  <a href="#overview">Overview</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#getting-started">Getting Started</a> ·
+  <a href="#technology">Technology</a> ·
+  <a href="#contributing">Contributing</a>
 </p>
 
 ---
 
+## Overview
+
+**PIX Float** is a Windows desktop media player designed to make local media convenient to watch while working, browsing, studying, or creating.
+
+The goal is simple: open a media file, keep it accessible in a compact floating player, and stay focused on the work happening behind it.
+
+PIX Float is being developed with **C#, .NET 10 and WPF**, with a clean dark interface and a distinctive blue-and-cyan visual identity.
+
+> **One media space. Your desktop. Your control.**
+
 ## Features
 
-### Playback
-- **Select local video** — Open MP4, MKV, AVI, MOV, WMV, M4V and other common formats
-- **Select local audio** — Open MP3, WAV, WMA, M4A, AAC, FLAC, OGG and other common formats
-- **Play / Pause / Stop** — Full media playback control with overlaid controls
-- **Timeline / Seek bar** — Scrub through media with precise position control
-- **Current time & total duration** — Displayed alongside the timeline
-- **Volume control** — Slider with mute/unmute toggle
-- **Full-screen mode** — Expand to full screen (Esc to exit)
-- **Auto-hide controls** — Playback controls fade out after 3 seconds of inactivity
-- **Click-to-play** — Click the video surface to toggle play/pause
-- **Auto-empty on stop** — Returns to a clean empty state when Stop is clicked
+### Local media playback
 
-### First-Launch Experience
-- **Welcome empty state** — Clean onboarding screen when no media is loaded
-- **Media entry options** — Open Video or Open Audio
+- Open local video files, including common formats such as MP4, MKV, AVI, MOV and WMV, subject to Windows media support.
+- Open local audio files, including common formats such as MP3 and WAV, subject to Windows media support.
+- Play local video with audio.
+- A dedicated desktop interface with a welcome / empty state.
+- Dark, liquid-glass-inspired styling.
 
-### Floating Window Mode
-- **Always on top** — Keep PIX Float above all other windows
-- **Compact floating player** — Switch to a smaller, lightweight player view
-- **Resizable and movable** — Drag edges to resize, title bar to reposition
-- **Multi-mode** — Toggle between Desktop Mode (full UI) and Floating Mode (compact)
+### Floating-player experience
 
-### Interface
-- **Official PIX Float branding** — Logo and consistent visual identity throughout
-- **Liquid-glass dark theme** — Premium layered surfaces with subtle borders and rounded corners
-- **Professional controls** — Styled buttons with hover and pressed states
-- **Overlaid playback controls** — Controls displayed directly on the video surface
-- **Empty, loading, and error states** — Clear user feedback in every situation
+- A compact player mode is part of the project direction.
+- The intended experience is a movable, resizable, always-on-top video window.
+- Aspect-ratio-aware sizing is a key design goal for landscape, portrait and 4:3 videos.
 
-### Coming Soon
-- Transparency controls (adjustable window opacity)
-- Custom window chrome (custom title bar)
-- Global keyboard shortcuts (Space, M, arrows, etc.)
-- Drag and drop media
-- Quick hide (global keyboard shortcut)
-- Multi-monitor support
-- Multiple user profiles
+### Playback experience
 
----
+- The player interface is being developed around familiar controls: play/pause, stop, timeline seeking, volume, mute and fullscreen.
+- These controls and floating-mode behaviour are being validated as development continues.
 
 ## Screenshots
 
-| Desktop Mode | Floating Mode |
-|-------------|--------------|
-| Full-featured player with settings panel | Compact, always-on-top player |
+Screenshots will be added here after the current desktop and floating experiences are captured and verified.
 
-*(Screenshots will be added to `docs/screenshots/` in a future release)*
+<!-- Suggested future screenshots:
+- docs/screenshots/main-window.png
+- docs/screenshots/video-playback.png
+- docs/screenshots/floating-player.png
+-->
 
----
+## Roadmap
 
-## Technology Stack
+PIX Float is actively evolving. Planned features are clearly separated from the current local-media baseline.
 
-- **C# 13 / .NET 10**
-- **WPF (Windows Presentation Foundation)**
-- **Windows 11** (compatible with Windows 10)
-- **MediaElement** — Native Windows media playback
+| Status | Feature | Description |
+|:--:|---|---|
+| In progress | Playback controls | Verify and refine play/pause, stop, seeking, volume, mute and fullscreen |
+| Planned | True floating video window | Keep the actual video in a compact, movable, resizable, always-on-top window |
+| Planned | Aspect-ratio awareness | Preserve landscape, portrait, 4:3 and custom video proportions |
+| Planned | YouTube playback | Open supported YouTube links inside PIX Float using the official embedded player |
+| Planned | Playlist and queue | Add, remove, reorder and play the next supported video |
+| Planned | Browser handoff | Explore sending a YouTube link from a browser to PIX Float |
+| Planned | Drag and drop | Open local media by dropping files into the app |
+| Planned | Keyboard shortcuts | Add convenient playback and window controls |
+| Planned | Transparency | Adjustable window opacity and a cleaner floating experience |
 
----
+**YouTube note:** YouTube support is planned, not currently advertised as a working feature. Implementation will follow YouTube's official player/API requirements and will not bypass ads, DRM, sign-in or other playback restrictions.
 
-## Windows Executable Release
+## Getting Started
 
-PIX Float is published as a standalone, directly-launchable Windows executable. No installer is required.
+### Requirements
 
-### Download Location
+- Windows 10 or Windows 11 (64-bit)
+- .NET 10 SDK
+- Visual Studio 2022 or a compatible editor (optional)
+- Git
 
-```
-Release/PIX Float.exe
-```
+### Run from source
 
-### System Requirements
+1. Clone the repository:
 
-- Windows 10 or Windows 11 (x64)
-- .NET 10 Runtime (installed by the publisher if using framework-dependent deployment)
+   ```powershell
+   git clone https://github.com/Gowtham1745/PIX-Float.git
+   cd PIX-Float
+   ```
 
-### How to Run
+2. Build the project:
 
-1. Navigate to the `Release/` folder.
-2. Double-click `PIX Float.exe`.
-3. Or use the **PIX Float** desktop shortcut (created during publishing).
+   ```powershell
+   dotnet build PIX.Float.csproj
+   ```
 
-### Publishing from Source
+3. Run PIX Float:
+
+   ```powershell
+   dotnet run --project PIX.Float.csproj
+   ```
+
+### Publish a Windows build
+
+To publish a framework-dependent Windows x64 build:
 
 ```powershell
-# Build and publish a Release x64 executable (framework-dependent)
 dotnet publish PIX.Float.csproj -c Release -r win-x64 --self-contained false -o Release
 ```
 
-This produces `PIX Float.exe` with the official application icon embedded, ready to distribute.
+The .NET 10 Desktop Runtime must be available on the target PC for a framework-dependent build. A self-contained publish can be configured separately when distributing to users who do not have the runtime installed.
 
----
+## Technology
+
+| Component | Technology |
+|---|---|
+| Language | C# |
+| Framework | .NET 10 |
+| Desktop UI | Windows Presentation Foundation (WPF) |
+| UI markup | XAML |
+| Current media component | WPF MediaElement |
+| Target platform | Windows 10 / 11 |
 
 ## Project Structure
 
-```
-PIX Float/
-├── pix-float-logo.png        # Official logo (360x360)
-├── pix-float-logo.ico        # Windows application icon
-├── Styles.xaml               # Design system (colors, typography, button styles)
-├── App.xaml                  # WPF application definition
-├── App.xaml.cs               # Application code-behind
-├── AssemblyInfo.cs           # Assembly metadata
-├── MainWindow.xaml           # Main window UI (liquid-glass redesign)
-├── MainWindow.xaml.cs        # Main window logic (playback, modes, states)
-├── PIX.Float.csproj          # Project file (targets .NET 10, WPF)
-├── README.md                 # This file
-├── Release/                  # Published executable output
-│   └── PIX Float.exe
-└── .gitignore                # Git ignore rules
+```text
+PIX-Float/
+├── pix-float-logo.png
+├── pix-float-logo.ico
+├── App.xaml
+├── App.xaml.cs
+├── AssemblyInfo.cs
+├── MainWindow.xaml
+├── MainWindow.xaml.cs
+├── Styles.xaml
+├── PIX.Float.csproj
+├── README.md
+└── .gitignore
 ```
 
----
+## Design Direction
+
+PIX Float uses a focused colour system:
+
+- **Midnight Navy** — primary dark surfaces
+- **Electric Blue** — primary actions and highlights
+- **Ice Cyan** — subtle accent and active states
+- **Cloud White** — readable text and contrast
+- **Soft Violet** — occasional secondary accent
+
+The interface aims to feel modern and calm: clear hierarchy, restrained glow, readable controls and no unnecessary visual clutter.
+
+## Contributing
+
+Ideas, bug reports and suggestions are welcome.
+
+- Open an issue to report a problem or suggest a feature.
+- Include your Windows version and steps to reproduce bugs.
+- For code contributions, explain the change and test it on Windows before submitting a pull request.
+
+Please avoid reporting planned features as existing functionality.
 
 ## License
 
-MIT License (planned).
-
-The LICENSE file will be added to this repository before the first public release. Until then, all rights are reserved by the PIX Float project.
+A license has not yet been added to this repository. Until a license file is published, the source code is not granted an open-source reuse license.
 
 ---
 
-PIX Float | Open Source Project
+<p align="center">
+  <strong>PIX Float</strong><br/>
+  Your Work. Your Visuals. Your Control.
+</p>

@@ -118,15 +118,23 @@ PIX Float is actively evolving. Planned features are clearly separated from the 
    dotnet run --project PIX.Float.csproj
    ```
 
+### Install PIX Float (Windows)
+
+The project is adding a guided Windows installer. The intended download is a single **PIX Float Setup** `.exe` from GitHub Releases. It will publish a self-contained Windows x64 build, so users should not need to install the .NET runtime separately.
+
+The setup wizard is designed to let users choose an installation folder, create a Start Menu shortcut, optionally create a desktop shortcut, and launch PIX Float after installation. Windows controls taskbar pinning; after installation, users can right-click the PIX Float shortcut or running app and choose **Pin to taskbar** where Windows offers that option.
+
+Installer source: `installer/PIX-Float.iss`. The GitHub Actions workflow builds the installer on Windows and attaches it to tagged GitHub Releases. Until a release artifact is published and tested, the installer should be treated as under development.
+
 ### Publish a Windows build
 
-To publish a framework-dependent Windows x64 build:
+To publish a self-contained Windows x64 build locally:
 
 ```powershell
-dotnet publish PIX.Float.csproj -c Release -r win-x64 --self-contained false -o Release
+dotnet publish PIX.Float.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 
-The .NET 10 Desktop Runtime must be available on the target PC for a framework-dependent build. A self-contained publish can be configured separately when distributing to users who do not have the runtime installed.
+To create the setup `.exe`, install Inno Setup 6 and compile `installer/PIX-Float.iss`.
 
 ## Technology
 

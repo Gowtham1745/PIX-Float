@@ -25,6 +25,7 @@
     <Button DockPanel.Dock="Right" Content="Save" Style="{StaticResource B}" Click="SaveKey_Click"/>
     <PasswordBox x:Name="KeyBox" ToolTip="YouTube Data API key"/>
    </DockPanel>
+   <TextBlock x:Name="Notice" DockPanel.Dock="Bottom" Margin="8,4" Foreground="#AEB8C8" FontSize="11" TextWrapping="Wrap"/>
    <ListBox x:Name="Items" Background="Transparent" BorderThickness="0" Foreground="White" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Item_Selected">
     <ListBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" Margin="0,3">
      <Image Source="{Binding Thumb}" Width="96" Height="54" Stretch="UniformToFill"/>
@@ -32,23 +33,33 @@
     </StackPanel></DataTemplate></ListBox.ItemTemplate>
    </ListBox>
   </DockPanel>
-  <StackPanel x:Name="Bar" DockPanel.Dock="Bottom" Margin="8,4">
-   <DockPanel x:Name="TimelineRow"><TextBlock x:Name="Now" Text="0:00" DockPanel.Dock="Left" VerticalAlignment="Center"/><TextBlock x:Name="Total" Text="0:00" DockPanel.Dock="Right" VerticalAlignment="Center"/>
-    <Slider x:Name="Timeline" Style="{StaticResource TimelineSlider}" Margin="8,0" IsMoveToPointEnabled="True" Focusable="False" ValueChanged="Seek_Changed"/></DockPanel>
-   <WrapPanel>
-<Button ToolTip="Play / pause" Click="Toggle_Click" Style="{StaticResource B}"><Path Data="M7,4 L20,12 L7,20 Z M2,4" Fill="White" Width="14" Height="14" Stretch="Uniform"/></Button>
-<Button ToolTip="Stop" Click="Stop_Click" Style="{StaticResource B}"><Path Data="M6,6 H18 V18 H6 Z" Fill="White" Width="14" Height="14" Stretch="Uniform"/></Button>
-<Button ToolTip="Back 10 s" Click="Rewind_Click" Style="{StaticResource B}"><Path Data="M11,6 L3,12 L11,18 Z M21,6 L13,12 L21,18 Z" Fill="White" Width="14" Height="14" Stretch="Uniform"/></Button>
-<Button ToolTip="Forward 10 s" Click="Forward_Click" Style="{StaticResource B}"><Path Data="M3,6 L11,12 L3,18 Z M13,6 L21,12 L13,18 Z" Fill="White" Width="14" Height="14" Stretch="Uniform"/></Button>
-<Button ToolTip="Mute" Click="Mute_Click" Style="{StaticResource B}"><Path Data="M3,9 H7 L12,5 V19 L7,15 H3 Z M16,8 H18 V16 H16 Z" Fill="White" Width="14" Height="14" Stretch="Uniform"/></Button>
-    <Slider x:Name="Volume" Style="{StaticResource ModernSlider}" Width="80" Value="100" Maximum="100" VerticalAlignment="Center" Focusable="False" ValueChanged="Volume_Changed"/>
-    <TextBlock Text="Fade" Margin="14,0,6,0" VerticalAlignment="Center"/>
-    <Slider x:Name="Fade" Style="{StaticResource ModernSlider}" Width="90" Minimum="15" Maximum="100" Value="100" VerticalAlignment="Center" Focusable="False" ValueChanged="Fade_Changed"/>
-    <Button Content="Mini" Style="{StaticResource B}" Click="Mini_Click"/>
-    <Button Content="Full screen" Style="{StaticResource B}" Click="Full_Click"/>
-   </WrapPanel>
-   <TextBlock x:Name="Status" Foreground="#AEB8C8" FontSize="11" TextTrimming="CharacterEllipsis" Text="Paste a YouTube link and press Enter."/>
-  </StackPanel>
-  <wv:WebView2CompositionControl x:Name="Web"/>
+  <Grid>
+   <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <Grid x:Name="VideoHost"><wv:WebView2CompositionControl x:Name="Web"/></Grid>
+   <!-- Mini mode only: drag to move, short click to play or pause -->
+   <Border x:Name="Surface" Background="Transparent" Visibility="Collapsed" MouseLeftButtonDown="Surface_Down" MouseMove="Surface_Move" MouseLeftButtonUp="Surface_Up"/>
+   <Border x:Name="BarBack" Grid.Row="1" VerticalAlignment="Bottom">
+    <StackPanel x:Name="Bar" Margin="8,4">
+     <DockPanel x:Name="TimelineRow"><TextBlock x:Name="Now" Text="0:00" DockPanel.Dock="Left" VerticalAlignment="Center"/><TextBlock x:Name="Total" Text="0:00" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+      <Slider x:Name="Timeline" Style="{StaticResource TimelineSlider}" Margin="8,0" IsMoveToPointEnabled="True" Focusable="False" ValueChanged="Seek_Changed"/></DockPanel>
+     <WrapPanel>
+      <Button x:Name="PlayButton" Content="{StaticResource Icon.Play}" ToolTip="Play / pause" Click="Toggle_Click" Style="{StaticResource IconButton}"/>
+      <Button Content="{StaticResource Icon.Stop}" ToolTip="Stop" Click="Stop_Click" Style="{StaticResource IconButton}"/>
+      <Button Content="{StaticResource Icon.Back}" ToolTip="Back 10 s" Click="Rewind_Click" Style="{StaticResource IconButton}"/>
+      <Button Content="{StaticResource Icon.Forward}" ToolTip="Forward 10 s" Click="Forward_Click" Style="{StaticResource IconButton}"/>
+      <Button x:Name="MuteButton" Content="{StaticResource Icon.Volume}" ToolTip="Mute" Click="Mute_Click" Style="{StaticResource IconButton}"/>
+      <Slider x:Name="Volume" Style="{StaticResource ModernSlider}" Width="80" Value="100" Maximum="100" VerticalAlignment="Center" Focusable="False" IsMoveToPointEnabled="True" ValueChanged="Volume_Changed"/>
+      <Path Data="{StaticResource Icon.Fade}" Fill="#F3F4F6" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="10,0,6,0"/>
+      <Slider x:Name="Fade" Style="{StaticResource ModernSlider}" Width="70" Minimum="10" Maximum="100" Value="100" VerticalAlignment="Center" Focusable="False" IsMoveToPointEnabled="True" ToolTip="Fade" ValueChanged="Fade_Changed"/>
+      <Button Content="{StaticResource Icon.Mini}" ToolTip="Mini player" Click="Mini_Click" Style="{StaticResource IconButton}"/>
+      <Button x:Name="FullButton" Content="{StaticResource Icon.FullScreen}" ToolTip="Full screen" Click="Full_Click" Style="{StaticResource IconButton}"/>
+      <ToggleButton x:Name="PinButton" Content="{StaticResource Icon.Pin}" ToolTip="Always on top" Click="Pin_Click" Visibility="Collapsed" Style="{StaticResource IconToggle}"/>
+      <Button x:Name="LocalButton" Content="← Local" Click="Back_Click" Visibility="Collapsed" Style="{StaticResource B}"/>
+      <Button x:Name="CloseButton" Content="{StaticResource Icon.Close}" ToolTip="Close" Click="Close_Click" Visibility="Collapsed" Style="{StaticResource CloseIconButton}"/>
+     </WrapPanel>
+     <TextBlock x:Name="Status" Foreground="#AEB8C8" FontSize="11" TextTrimming="CharacterEllipsis" Text="Paste a YouTube link and press Enter."/>
+    </StackPanel>
+   </Border>
+  </Grid>
  </DockPanel>
 </UserControl>

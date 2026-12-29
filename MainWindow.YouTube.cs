@@ -51,6 +51,9 @@ public partial class MainWindow
         CommandBindings.Add(new CommandBinding(command, (_, _) => OpenYouTube()));
         InputBindings.Add(new KeyBinding(command, Key.Y, ModifierKeys.Control));
 
+        Closed += (_, _) => _youTube?.Shutdown();
+        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && _youTube?.IsVisible == true && _youTube.ExitFullScreenIfActive()) e.Handled = true; };
+
         // Opening a local file leaves YouTube
         PlayerPanel.IsVisibleChanged += (_, _) => { if (PlayerPanel.IsVisible && _youTube?.IsVisible == true) _youTube.Leave(); };
         StateChanged += async (_, _) => { if (WindowState == WindowState.Minimized && _youTube != null) await _youTube.Run("player?.pauseVideo()"); };

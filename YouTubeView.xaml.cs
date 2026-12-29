@@ -30,6 +30,12 @@ public partial class YouTubeView : UserControl
     private static readonly HttpClient Http = new();
     private List<Video> _history = new();
     private Task<bool>? _ready;
+    private CoreWebView2Environment? _environment;
+    private readonly DispatcherTimer _watchTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private readonly DispatcherTimer _loadTimer = new() { Interval = TimeSpan.FromSeconds(15) };
+    private bool _framed, _error, _pageBroken, _pressed, _wasTopmost;
+    private Point _pressPoint;
+    private DateTime _errorAt;
     private bool _updating, _muted, _mini, _full;
     private string _lastId = "";
     private Rect _before;
@@ -56,7 +62,7 @@ function onYouTubeIframeAPIReady(){ player=new YT.Player('p',{width:'100%',heigh
  setInterval(()=>{ if(!player||!player.getVideoData)return; const d=player.getVideoData();
   send({t:player.getCurrentTime()||0,d:player.getDuration()||0,s:player.getPlayerState(),id:d.video_id||'',title:d.title||'',ch:d.author||''}) },500); }
 const s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api';
-s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.'}); document.head.appendChild(s);
+s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:true}); document.head.appendChild(s);
 </script></body></html>
 """;
 
@@ -67,9 +73,9 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.'}); docume
         catch { /* first run or damaged file */ }
         Items.ItemsSource = _history;
 
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-        timer.Tick += (_, _) => Watch();
-        timer.Start();
+        _watchTimer.Tick += (_, _) => Watch();
+        _watchTimer.Start();
+        _loadTimer.Tick += (_, _) => ShowError("The video did not start. Check your internet or try another link.");
         SizeChanged += (_, _) => Arrange();
     }
 
@@ -85,12 +91,36 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.'}); docume
         _lastCursor = p;
 
         var clean = _playing && !UrlBox.IsKeyboardFocused && !KeyBox.IsKeyboardFocused
-                    && !(inside && DateTime.Now - _lastActive < TimeSpan.FromSeconds(2.5));
+                    && !(inside && DateTime.Now - _lastActive < TimeSpan.FromSeconds(3));
         if (clean == _clean) return;
 
         _clean = clean;
-        CleanChanged?.Invoke(clean);
+        UpdateFrame();
+        UpdateCursor();
         Arrange();
+    }
+
+    // Title bar and frame are hidden while playing idle, and always in mini mode
+    private void UpdateFrame()
+    {
+        var framed = _clean || _mini;
+        if (framed == _framed) return;
+        _framed = framed;
+        CleanChanged?.Invoke(framed);
+    }
+
+    private void UpdateCursor()
+    {
+        if (_clean)
+        {
+            Main.Cursor = Cursors.None;
+            Main.ForceCursor = true;
+        }
+        else
+        {
+            Main.ClearValue(CursorProperty);
+            Main.ClearValue(ForceCursorProperty);
+        }
     }
 
     // Decides what is visible for the current window size
@@ -99,12 +129,22 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.'}); docume
         var small = Main != null && (Main.ActualHeight < 420 || Main.ActualWidth < 640);
         Visibility Show(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
-        LinkBar.Visibility = Show(!_clean && !small && !_full && !_mini);
-        Side.Visibility = Show(!_clean && !small && !_full && !_mini && _library);
-        Bar.Visibility = Show(!_clean);
-        TimelineRow.Visibility = Status.Visibility = Show(!small);
+        var link = !_clean && !small && !_full && !_mini;
+        LinkBar.Visibility = Show(link);
+        Side.Visibility = Show(link && _library);
+        BarBack.Visibility = Show(!_clean);
+        TimelineRow.Visibility = Show(!small || _mini);
+        Status.Visibility = Show(_error || (!small && !_mini));
         Volume.Visibility = Show(!small);
-        Background = _clean ? Brushes.Transparent : new SolidColorBrush(Color.FromRgb(11, 14, 20));
+        LocalButton.Visibility = Show(!link);
+        PinButton.Visibility = CloseButton.Visibility = Surface.Visibility = Show(_mini);
+        FullButton.Visibility = Show(!_mini);
+
+        // In mini mode the control bar lies over the video so the window stays tight around it
+        Grid.SetRowSpan(VideoHost, _mini ? 2 : 1);
+        Grid.SetRowSpan(Surface, _mini ? 2 : 1);
+        BarBack.Background = _mini ? new SolidColorBrush(Color.FromArgb(204, 11, 14, 20)) : Brushes.Transparent;
+        Background = _clean || _mini ? Brushes.Transparent : new SolidColorBrush(Color.FromRgb(11, 14, 20));
 
         if (_clean)
         {
@@ -133,32 +173,87 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.'}); docume
             var site = Path.Combine(Folder, "youtube");
             Directory.CreateDirectory(site);
             File.WriteAllText(Path.Combine(site, "player.html"), Page);
-            var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Folder, "webview"),
-                new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required"));
-            await Web.EnsureCoreWebView2Async(env);
-            Web.CoreWebView2.SetVirtualHostNameToFolderMapping(Host, site, CoreWebView2HostResourceAccessKind.Allow);
-            Web.CoreWebView2.WebMessageReceived += (_, e) => Receive(e.TryGetWebMessageAsString());
+            if (Web.CoreWebView2 == null)
+            {
+                _environment ??= await CoreWebView2Environment.CreateAsync(null, Path.Combine(Folder, "webview"),
+                    new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required"));
+                await Web.EnsureCoreWebView2Async(_environment);
+                Web.CoreWebView2!.SetVirtualHostNameToFolderMapping(Host, site, CoreWebView2HostResourceAccessKind.Allow);
+                Web.CoreWebView2.WebMessageReceived += (_, e) => Receive(e.TryGetWebMessageAsString());
+                Web.CoreWebView2.ProcessFailed += (_, e) => Failed(e.ProcessFailedKind);
+            }
+
             var loaded = new TaskCompletionSource<bool>();
-            Web.CoreWebView2.NavigationCompleted += (_, e) => loaded.TrySetResult(e.IsSuccess);
+            void Done(object? sender, CoreWebView2NavigationCompletedEventArgs e)
+            {
+                Web.CoreWebView2.NavigationCompleted -= Done;
+                loaded.TrySetResult(e.IsSuccess);
+            }
+            Web.CoreWebView2.NavigationCompleted += Done;
             Web.CoreWebView2.Navigate($"https://{Host}/player.html");
             return await loaded.Task;
         }
-        catch (Exception ex) { Status.Text = "YouTube could not start: " + ex.Message; return false; }
+        catch (Exception ex) { ShowError("YouTube could not start: " + ex.Message); return false; }
     }
 
     private async Task Play(string video, string list)
     {
+        if (_pageBroken) { _ready = null; _pageBroken = false; }
+        _error = false;
         Status.Text = "Loading...";
+        _loadTimer.Stop();
+        _loadTimer.Start();
+        Arrange();
         Keyboard.ClearFocus();
-        if (!await (_ready ??= StartAsync())) { _ready = null; return; }
-        await Run($"load({JsonSerializer.Serialize(video)},{JsonSerializer.Serialize(list)})");
+        if (!await (_ready ??= StartAsync()))
+        {
+            _ready = null;
+            if (!_error) ShowError("YouTube could not load. Check your internet.");
+            return;
+        }
+        try { await Run($"load({JsonSerializer.Serialize(video)},{JsonSerializer.Serialize(list)})"); }
+        catch (Exception ex) { ShowError("Playback failed: " + ex.Message); }
+    }
+
+    private void ShowError(string message)
+    {
+        _loadTimer.Stop();
+        _error = true;
+        _errorAt = DateTime.Now;
+        _playing = false;
+        Status.Text = message;
+        Arrange();
+    }
+
+    private void Failed(CoreWebView2ProcessFailedKind kind)
+    {
+        if (kind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+            ShowError("The video engine closed. Restart PIX Float to use YouTube again.");
+        else if (kind == CoreWebView2ProcessFailedKind.RenderProcessExited)
+        {
+            _pageBroken = true;
+            ShowError("The video player crashed. Paste the link again.");
+        }
+    }
+
+    /// <summary>Stops timers and closes the WebView2 processes when the app closes.</summary>
+    public void Shutdown()
+    {
+        _watchTimer.Stop();
+        _loadTimer.Stop();
+        Web.Dispose();
     }
 
     private void Receive(string json)
     {
         using var doc = JsonDocument.Parse(json);
         var r = doc.RootElement;
-        if (r.TryGetProperty("error", out var error)) { Status.Text = error.GetString(); return; }
+        if (r.TryGetProperty("error", out var error))
+        {
+            if (r.TryGetProperty("reload", out _)) _pageBroken = true;
+            ShowError(error.GetString()!);
+            return;
+        }
 
         double t = r.GetProperty("t").GetDouble(), d = r.GetProperty("d").GetDouble();
         _updating = true;
@@ -172,8 +267,15 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.'}); docume
         var title = r.GetProperty("title").GetString()!;
         var state = r.GetProperty("s").GetInt32();
         _playing = state == 1 || (state == 3 && _playing);   // 1 = playing, 3 = buffering
+        PlayButton.Content = FindResource(state == 1 ? "Icon.Pause" : "Icon.Play");
+        if (state == 1)
+        {
+            _loadTimer.Stop();
+            // Keep an error readable for a few seconds, even if the previous video is still playing
+            if (_error && DateTime.Now - _errorAt > TimeSpan.FromSeconds(6)) { _error = false; Arrange(); }
+        }
         if (state != 1 || title == "") return;
-        Status.Text = title;
+        if (!_error) Status.Text = title;
         if (id == _lastId) return;
 
         _lastId = id;
@@ -185,20 +287,28 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.'}); docume
 
     private void SaveHistory()
     {
-        Directory.CreateDirectory(Folder);
-        File.WriteAllText(HistoryFile, JsonSerializer.Serialize(_history));
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(HistoryFile, JsonSerializer.Serialize(_history));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Status.Text = "Could not save history.";
+        }
         Items.Items.Refresh();
     }
 
-    private void History_Click(object s, RoutedEventArgs e) { KeyPanel.Visibility = Visibility.Collapsed; Items.ItemsSource = _history; }
+    private void History_Click(object s, RoutedEventArgs e) { KeyPanel.Visibility = Visibility.Collapsed; Notice.Text = ""; Items.ItemsSource = _history; }
 
     private void Clear_Click(object s, RoutedEventArgs e) { _history.Clear(); _lastId = ""; SaveHistory(); }
 
     // Recommendations: search the channels watched most among recent videos
     private async void ForYou_Click(object s, RoutedEventArgs e)
     {
-        if (!File.Exists(KeyFile)) { KeyPanel.Visibility = Visibility.Visible; Status.Text = "Paste a free YouTube Data API key to get recommendations."; return; }
-        if (_history.Count == 0) { Status.Text = "Watch a few videos first."; return; }
+        if (!File.Exists(KeyFile)) { KeyPanel.Visibility = Visibility.Visible; Notice.Text = "Paste a free YouTube Data API key to get recommendations."; return; }
+        if (_history.Count == 0) { Notice.Text = "Watch a few videos first."; return; }
+        Notice.Text = "";
         try
         {
             var key = File.ReadAllText(KeyFile).Trim();
@@ -219,13 +329,17 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.'}); docume
             }
             Items.ItemsSource = found;
         }
-        catch (Exception) { KeyPanel.Visibility = Visibility.Visible; Status.Text = "Could not get recommendations. Check the key, its daily limit and your internet."; }
+        catch (Exception) { KeyPanel.Visibility = Visibility.Visible; Notice.Text = "Could not get recommendations. Check the key, its daily limit and your internet."; }
     }
 
     private void SaveKey_Click(object s, RoutedEventArgs e)
     {
-        Directory.CreateDirectory(Folder);
-        File.WriteAllText(KeyFile, KeyBox.Password.Trim());
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(KeyFile, KeyBox.Password.Trim());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ShowError("Could not save the key."); return; }
         KeyPanel.Visibility = Visibility.Collapsed;
         ForYou_Click(s, e);
     }
@@ -240,23 +354,29 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.'}); docume
     private async void Load_Click(object s, RoutedEventArgs e)
     {
         if (YouTubeLink.TryParse(UrlBox.Text, out var video, out var list)) await Play(video, list);
-        else Status.Text = "That is not a YouTube video or playlist link.";
+        else ShowError("That is not a YouTube video or playlist link.");
     }
 
     private void Url_KeyDown(object s, KeyEventArgs e) { if (e.Key == Key.Enter) Load_Click(s, e); }
     private async void Toggle_Click(object s, RoutedEventArgs e) => await Run("player?.getPlayerState()===1?player.pauseVideo():player?.playVideo()");
-    private async void Stop_Click(object s, RoutedEventArgs e) { _lastId = ""; await Run("player?.stopVideo()"); }
+    private async void Stop_Click(object s, RoutedEventArgs e) { _lastId = ""; _loadTimer.Stop(); await Run("player?.stopVideo()"); }
     private async void Rewind_Click(object s, RoutedEventArgs e) => await Run("player?.seekTo(player.getCurrentTime()-10,true)");
     private async void Forward_Click(object s, RoutedEventArgs e) => await Run("player?.seekTo(player.getCurrentTime()+10,true)");
-    private async void Mute_Click(object s, RoutedEventArgs e) { _muted = !_muted; await Run(_muted ? "player?.mute()" : "player?.unMute()"); }
+    private async void Mute_Click(object s, RoutedEventArgs e) { _muted = !_muted; MuteButton.Content = FindResource(_muted ? "Icon.Mute" : "Icon.Volume"); await Run(_muted ? "player?.mute()" : "player?.unMute()"); }
     private async void Volume_Changed(object s, RoutedPropertyChangedEventArgs<double> e) { if (IsLoaded) await Run($"player?.setVolume({(int)e.NewValue})"); }
     private async void Seek_Changed(object s, RoutedPropertyChangedEventArgs<double> e) { if (!_updating && IsLoaded) await Run($"player?.seekTo({(int)e.NewValue},true)"); }
     private void Library_Click(object s, RoutedEventArgs e) { _library = !_library; Arrange(); }
 
-    // Fades the whole window, title bar included
-    private void Fade_Changed(object s, RoutedPropertyChangedEventArgs<double> e) { if (IsLoaded) Main.Opacity = e.NewValue / 100; }
+    // Fades the video and title bar; the control bar stays readable
+    private void Fade_Changed(object s, RoutedPropertyChangedEventArgs<double> e) { if (IsLoaded) ApplyFade(); }
 
-    public void ApplyFade() => Main.Opacity = Fade.Value / 100;
+    public void ApplyFade() => SetOpacity(Fade.Value / 100);
+
+    private void SetOpacity(double value)
+    {
+        VideoHost.Opacity = LinkBar.Opacity = value;   // the WebView2 control's own Opacity is read-only
+        if (Main.FindName("TopBar") is UIElement top) top.Opacity = value;
+    }
 
     private void Mini_Click(object s, RoutedEventArgs e)
     {
@@ -264,10 +384,59 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.'}); docume
         var w = Main;
         w.WindowState = WindowState.Normal;
         _mini = !_mini;
-        if (_mini) { _before = new Rect(w.Left, w.Top, w.Width, w.Height); w.Width = 480; w.Height = 440; }
-        else { w.Width = _before.Width; w.Height = _before.Height; }
-        w.Topmost = _mini;
+        if (_mini)
+        {
+            _before = new Rect(w.Left, w.Top, w.Width, w.Height);
+            _wasTopmost = w.Topmost;
+            w.Width = 480;
+            w.Height = 270;
+            w.Topmost = true;
+            PinButton.IsChecked = true;
+        }
+        else
+        {
+            w.Width = _before.Width;
+            w.Height = _before.Height;
+            w.Topmost = _wasTopmost;
+        }
+        UpdateFrame();
         Arrange();
+    }
+
+    private void Pin_Click(object s, RoutedEventArgs e) => Main.Topmost = PinButton.IsChecked == true;
+    private void Close_Click(object s, RoutedEventArgs e) => Main.Close();
+
+    private void Surface_Down(object s, MouseButtonEventArgs e)
+    {
+        _pressed = true;
+        _pressPoint = e.GetPosition(this);
+        Surface.CaptureMouse();
+    }
+
+    private void Surface_Move(object s, MouseEventArgs e)
+    {
+        if (!_pressed || e.LeftButton != MouseButtonState.Pressed) return;
+        var moved = e.GetPosition(this) - _pressPoint;
+        if (Math.Abs(moved.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(moved.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        _pressed = false;
+        Surface.ReleaseMouseCapture();
+        Main.DragMove();
+    }
+
+    private void Surface_Up(object s, MouseButtonEventArgs e)
+    {
+        var click = _pressed;
+        _pressed = false;
+        Surface.ReleaseMouseCapture();
+        if (click) Toggle_Click(s, e);
+    }
+
+    public bool ExitFullScreenIfActive()
+    {
+        if (!_full) return false;
+        Full_Click(this, new RoutedEventArgs());
+        return true;
     }
 
     private void Full_Click(object s, RoutedEventArgs e)
@@ -282,10 +451,12 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.'}); docume
         if (_mini) Mini_Click(this, new RoutedEventArgs());
         if (_full) Full_Click(this, new RoutedEventArgs());
         _playing = _clean = false;
-        CleanChanged?.Invoke(false);
+        _loadTimer.Stop();
+        UpdateFrame();
+        UpdateCursor();
         Arrange();
         Visibility = Visibility.Collapsed;
-        Main.Opacity = 1;
+        SetOpacity(1);
         await Run("player?.pauseVideo()");
     }
 

@@ -41,10 +41,12 @@
      <DockPanel x:Name="TimelineRow"><TextBlock x:Name="Now" Text="0:00" DockPanel.Dock="Left" VerticalAlignment="Center"/><TextBlock x:Name="Total" Text="0:00" DockPanel.Dock="Right" VerticalAlignment="Center"/>
       <Slider x:Name="Timeline" Style="{StaticResource TimelineSlider}" Margin="8,0" IsMoveToPointEnabled="True" Focusable="False" ValueChanged="Seek_Changed"/></DockPanel>
      <WrapPanel>
+      <Button Content="&#xE892;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" ToolTip="Previous video" Click="Previous_Click" Focusable="False" Style="{StaticResource B}"/>
       <Button x:Name="PlayButton" Content="{StaticResource Icon.Play}" ToolTip="Play / pause" Click="Toggle_Click" Style="{StaticResource IconButton}"/>
       <Button Content="{StaticResource Icon.Stop}" ToolTip="Stop" Click="Stop_Click" Style="{StaticResource IconButton}"/>
       <Button Content="{StaticResource Icon.Back}" ToolTip="Back 10 s" Click="Rewind_Click" Style="{StaticResource IconButton}"/>
       <Button Content="{StaticResource Icon.Forward}" ToolTip="Forward 10 s" Click="Forward_Click" Style="{StaticResource IconButton}"/>
+      <Button Content="&#xE893;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" ToolTip="Next video" Click="Next_Click" Style="{StaticResource B}"/>
       <Button x:Name="MuteButton" Content="{StaticResource Icon.Volume}" ToolTip="Mute" Click="Mute_Click" Style="{StaticResource IconButton}"/>
       <Slider x:Name="Volume" Style="{StaticResource ModernSlider}" Width="80" Value="100" Maximum="100" VerticalAlignment="Center" Focusable="False" IsMoveToPointEnabled="True" ValueChanged="Volume_Changed"/>
       <Path Data="{StaticResource Icon.Fade}" Fill="#F3F4F6" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="10,0,6,0"/>
@@ -53,6 +55,7 @@
       <Button x:Name="FullButton" Content="{StaticResource Icon.FullScreen}" ToolTip="Full screen" Click="Full_Click" Style="{StaticResource IconButton}"/>
       <ToggleButton x:Name="PinButton" Content="{StaticResource Icon.Pin}" ToolTip="Always on top" Click="Pin_Click" Visibility="Collapsed" Style="{StaticResource IconToggle}"/>
       <Button Content="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" ToolTip="Back to browse (Esc)" Click="Browse_Click" Style="{StaticResource B}"/>
+      <CheckBox x:Name="AutoPlay" Content="Autoplay" IsChecked="True" Foreground="White" Focusable="False" VerticalAlignment="Center" Margin="6,0"/>
       <Button x:Name="LocalButton" Content="← Local" Click="Back_Click" Style="{StaticResource B}"/>
       <Button x:Name="CloseButton" Content="{StaticResource Icon.Close}" ToolTip="Close" Click="Close_Click" Visibility="Collapsed" Style="{StaticResource CloseIconButton}"/>
      </WrapPanel>

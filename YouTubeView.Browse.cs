@@ -24,6 +24,10 @@ public partial class YouTubeView
     private string _feedSeed = "";
     private int _request;          // only the newest request may update the screen
     private bool _historyTab;
+    private List<Video> _queue = new();   // the list the current video was picked from
+    private int _queueIndex = -1;
+    private bool _playlist;
+    private string _endedId = "";
 
     private sealed class ApiException : Exception
     {
@@ -204,7 +208,14 @@ public partial class YouTubeView
     {
         var text = UrlBox.Text.Trim();
         if (text == "") return;
-        if (YouTubeLink.TryParse(text, out var video, out var list)) { await Play(video, list); return; }
+        if (YouTubeLink.TryParse(text, out var video, out var list))
+        {
+            // Next after a pasted link continues with For You, or History if there is no feed yet
+            _queue = (_feed ?? _history).Where(v => v.Id != video).ToList();
+            _queueIndex = -1;
+            await Play(video, list);
+            return;
+        }
 
         Prepare(history: false, searching: true);
         if (text.Contains("://") || text.Contains("youtube.com") || text.Contains("youtu.be"))
@@ -278,8 +289,31 @@ public partial class YouTubeView
 
     private async void Card_Click(object s, RoutedEventArgs e)
     {
-        if (((FrameworkElement)s).DataContext is Video v) await Play(v.Id, "");
+        if (((FrameworkElement)s).DataContext is not Video v) return;
+        _queue = (Items.ItemsSource as List<Video>)?.ToList() ?? new();
+        _queueIndex = _queue.IndexOf(v);
+        await Play(v.Id, "");
     }
+
+    private async Task Step(int direction)
+    {
+        if (_playlist)
+        {
+            await Run(direction > 0 ? "player?.nextVideo()" : "player?.previousVideo()");
+            return;
+        }
+        var next = _queueIndex + direction;
+        if (next >= 0 && next < _queue.Count)
+        {
+            _queueIndex = next;
+            await Play(_queue[next].Id, "");
+        }
+        else if (direction < 0) await Run("player?.seekTo(0,true)");
+        else Status.Text = "No more videos in this list.";
+    }
+
+    private async void Previous_Click(object s, RoutedEventArgs e) => await Step(-1);
+    private async void Next_Click(object s, RoutedEventArgs e) => await Step(1);
 
     private void Browse_Click(object s, RoutedEventArgs e) => ShowBrowse();
     private void Home_Click(object s, RoutedEventArgs e) { UrlBox.Clear(); ShowHome(false); }

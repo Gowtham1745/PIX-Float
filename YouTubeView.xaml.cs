@@ -137,6 +137,7 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         TimelineRow.Visibility = Show(!small || _mini);
         Status.Visibility = Show(_error || (!small && !_mini));
         Volume.Visibility = Show(!small);
+        AutoPlay.Visibility = Show(!_mini);   // keeps the mini control bar short
         PinButton.Visibility = CloseButton.Visibility = Surface.Visibility = Show(_mini);
         FullButton.Visibility = Show(!_mini);
 
@@ -200,6 +201,7 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
     {
         _browsing = false;
         _lastId = "";
+        _playlist = list != "";
         ApplyFade();
         if (_pageBroken) { _ready = null; _pageBroken = false; }
         _error = false;
@@ -285,6 +287,13 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
             _loadTimer.Stop();
             // Keep an error readable for a few seconds, even if the previous video is still playing
             if (_error && DateTime.Now - _errorAt > TimeSpan.FromSeconds(6)) { _error = false; Arrange(); }
+        }
+        // state 0 = ended. A pasted playlist advances by itself.
+        if (state == 1) _endedId = "";
+        else if (state == 0 && id != _endedId)
+        {
+            _endedId = id;
+            if (AutoPlay.IsChecked == true && !_playlist) _ = Step(1);
         }
         if (state != 1 || title == "") return;
         if (!_error) Status.Text = title;

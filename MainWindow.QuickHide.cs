@@ -61,6 +61,7 @@ public partial class MainWindow
 
     protected override void OnClosed(EventArgs e)
     {
+        SaveLocalResumePosition();
         SaveAppSettings();
         DisposeClickThrough(_quickHideHwnd);
         DisposeGlobalKeys(_quickHideHwnd);

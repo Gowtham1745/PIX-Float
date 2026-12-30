@@ -596,6 +596,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void CloseMedia()
     {
+        SaveLocalResumePosition();
         DisableClickThrough();
         ExitFullScreen();
 
@@ -666,6 +667,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             var duration = VideoPlayer.NaturalDuration.TimeSpan;
             TimelineSlider.Maximum = duration.TotalSeconds;
             TotalTimeText.Text = FormatTime(duration.TotalSeconds);
+
+            if (!string.IsNullOrEmpty(selectedMediaPath))
+            {
+                var resume = ResumeStore.Get(ResumeStore.LocalKey(selectedMediaPath));
+                if (resume >= 5 && resume < duration.TotalSeconds - 10)
+                {
+                    VideoPlayer.Position = TimeSpan.FromSeconds(resume);
+                    SetTimeline(resume);
+                }
+            }
         }
 
         // Capture video dimensions for aspect-ratio-aware floating mode
@@ -727,6 +738,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void VideoPlayer_MediaEnded(object sender, RoutedEventArgs e)
     {
+        if (!string.IsNullOrEmpty(selectedMediaPath))
+            ResumeStore.Clear(ResumeStore.LocalKey(selectedMediaPath));
         VideoPlayer.Stop();
         _positionUpdateTimer.Stop();
         SetTimeline(0);
@@ -1258,6 +1271,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             PlayPauseButton.Content = FindResource("Icon.Play");
             CenterPlayOverlay.Visibility = Visibility.Visible;
         }
+    }
+
+    private void SaveLocalResumePosition()
+    {
+        if (string.IsNullOrEmpty(selectedMediaPath) || VideoPlayer.Source == null || !VideoPlayer.NaturalDuration.HasTimeSpan)
+            return;
+
+        ResumeStore.Save(
+            ResumeStore.LocalKey(selectedMediaPath),
+            VideoPlayer.Position.TotalSeconds,
+            VideoPlayer.NaturalDuration.TimeSpan.TotalSeconds);
     }
 
     private static string FormatTime(double totalSeconds)

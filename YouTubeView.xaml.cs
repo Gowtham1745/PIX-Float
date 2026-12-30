@@ -41,6 +41,8 @@ public partial class YouTubeView : UserControl
     private bool _updating, _muted, _mini, _full;
     private bool _quickHidden, _muteBeforeQuickHide;
     private string _lastId = "";
+    private double _lastPos, _lastDur;
+    private DateTime _lastResumeSave = DateTime.MinValue;
     private Rect _before;
     private bool _playing, _clean;
     private bool _browsing = true;
@@ -57,8 +59,10 @@ public partial class YouTubeView : UserControl
 <!DOCTYPE html><html><head><meta name="referrer" content="strict-origin-when-cross-origin">
 <style>html,body,#p{margin:0;width:100%;height:100%;background:#0B0E14;overflow:hidden}</style></head><body><div id="p"></div><script>
 let player, pending; const send = o => chrome.webview.postMessage(JSON.stringify(o));
-function load(v,l){ if(!player||!player.loadVideoById){pending=[v,l];return;}
- if(l) player.loadPlaylist({listType:'playlist',list:l}); else player.loadVideoById(v); }
+function load(v,l,start){ if(!player||!player.loadVideoById){pending=[v,l,start||0];return;}
+ if(l) player.loadPlaylist({listType:'playlist',list:l});
+ else if(start&&start>0) player.loadVideoById({videoId:v,startSeconds:start});
+ else player.loadVideoById(v); }
 function onYouTubeIframeAPIReady(){ player=new YT.Player('p',{width:'100%',height:'100%',
  playerVars:{controls:0,playsinline:1,origin:location.origin},
  events:{onReady:()=>{if(pending)load(...pending)},
@@ -204,8 +208,10 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
 
     private async Task Play(string video, string list)
     {
+        SaveYouTubeResume();
         _browsing = false;
         _lastId = "";
+        _lastPos = _lastDur = 0;
         _playlist = list != "";
         ApplyFade();
         if (_pageBroken) { _ready = null; _pageBroken = false; }
@@ -227,7 +233,8 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
             if (_quickHidden) Status.Text = "Paused";
             return;   // the user went back or hid the window while it was starting
         }
-        try { await Run($"load({JsonSerializer.Serialize(video)},{JsonSerializer.Serialize(list)})"); }
+        var startSeconds = list == "" && video != "" ? (int)Math.Floor(ResumeStore.Get(ResumeStore.YouTubeKey(video))) : 0;
+        try { await Run($"load({JsonSerializer.Serialize(video)},{JsonSerializer.Serialize(list)},{startSeconds})"); }
         catch (Exception ex) { ShowError("Playback failed: " + ex.Message); }
     }
 
@@ -253,9 +260,16 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         }
     }
 
+    public void SaveYouTubeResume()
+    {
+        if (_lastId != "" && _lastDur > 0 && !_playlist)
+            ResumeStore.Save(ResumeStore.YouTubeKey(_lastId), _lastPos, _lastDur);
+    }
+
     /// <summary>Stops timers and closes the WebView2 processes when the app closes.</summary>
     public void Shutdown()
     {
+        SaveYouTubeResume();
         _watchTimer.Stop();
         _loadTimer.Stop();
         Web.Dispose();
@@ -280,6 +294,8 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         }
 
         double t = r.GetProperty("t").GetDouble(), d = r.GetProperty("d").GetDouble();
+        _lastPos = t;
+        _lastDur = d;
         _updating = true;
         Timeline.Maximum = Math.Max(1, d);
         if (!Timeline.IsMouseCaptureWithin) Timeline.Value = t;
@@ -312,7 +328,13 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         else if (state == 0 && id != _endedId)
         {
             _endedId = id;
+            if (id != "") ResumeStore.Clear(ResumeStore.YouTubeKey(id));
             if (AutoPlay.IsChecked == true && !_playlist) _ = Step(1);
+        }
+        if (state == 1 && !_playlist && id != "" && d > 0 && DateTime.UtcNow - _lastResumeSave > TimeSpan.FromSeconds(5))
+        {
+            _lastResumeSave = DateTime.UtcNow;
+            ResumeStore.Save(ResumeStore.YouTubeKey(id), t, d);
         }
         if (state != 1 || title == "") return;
         if (!_error) Status.Text = title;
@@ -465,6 +487,7 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
 
     public async void Leave()
     {
+        SaveYouTubeResume();
         if (_mini) Mini_Click(this, new RoutedEventArgs());
         if (_full) Full_Click(this, new RoutedEventArgs());
         _playing = _clean = false;

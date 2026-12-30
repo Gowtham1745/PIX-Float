@@ -39,6 +39,7 @@ public partial class YouTubeView : UserControl
     private Point _pressPoint;
     private DateTime _errorAt;
     private bool _updating, _muted, _mini, _full;
+    private bool _quickHidden, _muteBeforeQuickHide;
     private string _lastId = "";
     private Rect _before;
     private bool _playing, _clean;
@@ -78,7 +79,11 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
 
         _watchTimer.Tick += (_, _) => Watch();
         _watchTimer.Start();
-        _loadTimer.Tick += (_, _) => ShowError("The video did not start. Check your internet or try another link.");
+        _loadTimer.Tick += (_, _) =>
+        {
+            if (_quickHidden) { _loadTimer.Stop(); return; }
+            ShowError("The video did not start. Check your internet or try another link.");
+        };
         SizeChanged += (_, _) => Arrange();
     }
 
@@ -216,7 +221,12 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
             if (!_error) ShowError("YouTube could not load. Check your internet.");
             return;
         }
-        if (_browsing || !IsVisible) return;   // the user went back while it was starting
+        if (_browsing || !IsVisible || _quickHidden)
+        {
+            _loadTimer.Stop();
+            if (_quickHidden) Status.Text = "Paused";
+            return;   // the user went back or hid the window while it was starting
+        }
         try { await Run($"load({JsonSerializer.Serialize(video)},{JsonSerializer.Serialize(list)})"); }
         catch (Exception ex) { ShowError("Playback failed: " + ex.Message); }
     }
@@ -280,6 +290,15 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         var id = r.GetProperty("id").GetString()!;
         var title = r.GetProperty("title").GetString()!;
         var state = r.GetProperty("s").GetInt32();
+        if (_quickHidden)
+        {
+            _loadTimer.Stop();
+            _playing = false;
+            PlayButton.Content = FindResource("Icon.Play");
+            if (state is 1 or 3) _ = Run("player?.pauseVideo();player?.mute()");
+            if (state == 0 && id != _endedId) _endedId = id;   // do not trigger autoplay when shown again
+            return;
+        }
         _playing = state == 1 || (state == 3 && _playing);   // 1 = playing, 3 = buffering
         PlayButton.Content = FindResource(state == 1 ? "Icon.Pause" : "Icon.Play");
         if (state == 1)
@@ -405,6 +424,26 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         _full = !_full;
         Main.WindowState = _full ? WindowState.Maximized : WindowState.Normal;
         Arrange();
+    }
+
+    public async Task EnterQuickHideAsync()
+    {
+        if (_quickHidden) return;
+        _quickHidden = true;
+        _muteBeforeQuickHide = _muted;
+        _loadTimer.Stop();
+        _playing = false;
+        PlayButton.Content = FindResource("Icon.Play");
+        try { await Run("player?.pauseVideo();player?.mute()"); }
+        catch { /* window may be closing */ }
+    }
+
+    public async Task ExitQuickHideAsync()
+    {
+        if (!_quickHidden) return;
+        _quickHidden = false;
+        try { await Run(_muteBeforeQuickHide ? "player?.mute()" : "player?.unMute()"); }
+        catch { /* window may be closing */ }
     }
 
     public async void Leave()

@@ -297,6 +297,7 @@ public partial class YouTubeView
 
     private async Task Step(int direction)
     {
+        if (_quickHidden) return;
         if (_playlist)
         {
             await Run(direction > 0 ? "player?.nextVideo()" : "player?.previousVideo()");

@@ -670,6 +670,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _videoHeight = VideoPlayer.NaturalVideoHeight;
 
         ApplyVolume();
+        EnforceQuickHideOnLocalMedia();
 
         // Apply current fade opacity
         _isProgrammaticFadeChange = true;

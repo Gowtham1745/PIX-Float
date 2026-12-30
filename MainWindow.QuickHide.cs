@@ -43,20 +43,24 @@ public partial class MainWindow
         if (RegisterHotKey(_quickHideHwnd, QuickHideHotKeyId, ModControl | ModAlt | ModNoRepeat, VkH))
         {
             _quickHideRegistered = true;
-            return;
+        }
+        else
+        {
+            var error = Marshal.GetLastWin32Error();
+            var message = error == ErrorHotKeyAlreadyRegistered
+                ? "Could not register the quick hide shortcut (Ctrl+Alt+H) because another app is already using it.\n\nPIX Float will continue working normally without this shortcut."
+                : $"Could not register the quick hide shortcut (Ctrl+Alt+H) (Windows error {error}).\n\nPIX Float will continue working normally without this shortcut.";
+
+            Dispatcher.BeginInvoke(() =>
+                MessageBox.Show(this, message, "PIX Float — Quick Hide", MessageBoxButton.OK, MessageBoxImage.Information));
         }
 
-        var error = Marshal.GetLastWin32Error();
-        var message = error == ErrorHotKeyAlreadyRegistered
-            ? "Could not register the quick hide shortcut (Ctrl+Alt+H) because another app is already using it.\n\nPIX Float will continue working normally without this shortcut."
-            : $"Could not register the quick hide shortcut (Ctrl+Alt+H) (Windows error {error}).\n\nPIX Float will continue working normally without this shortcut.";
-
-        Dispatcher.BeginInvoke(() =>
-            MessageBox.Show(this, message, "PIX Float — Quick Hide", MessageBoxButton.OK, MessageBoxImage.Information));
+        InitGlobalKeys(_quickHideHwnd);
     }
 
     protected override void OnClosed(EventArgs e)
     {
+        DisposeGlobalKeys(_quickHideHwnd);
         _quickHideSource?.RemoveHook(QuickHideWndProc);
         _quickHideSource = null;
 

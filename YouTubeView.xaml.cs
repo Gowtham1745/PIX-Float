@@ -351,6 +351,23 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
 
     public void ApplyFade() => SetOpacity(Fade.Value / 100);
 
+    public async Task TogglePlayPauseAsync()
+    {
+        try { await Run("player?.getPlayerState()===1?player.pauseVideo():player?.playVideo()"); }
+        catch { /* window may be closing */ }
+    }
+
+    public async Task SeekRelativeAsync(int seconds)
+    {
+        try { await Run($"player?.seekTo(Math.max(0,(player.getCurrentTime()||0)+({seconds})),true)"); }
+        catch { /* window may be closing */ }
+    }
+
+    public void AdjustFade(double delta) => Fade.Value = Math.Clamp(Fade.Value + delta, Fade.Minimum, Fade.Maximum);
+
+    public Task NextAsync() => Step(1);
+    public Task PreviousAsync() => Step(-1);
+
     private void SetOpacity(double value)
     {
         Browse.Opacity = value;

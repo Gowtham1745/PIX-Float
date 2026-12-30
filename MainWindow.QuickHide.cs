@@ -58,12 +58,14 @@ public partial class MainWindow
         InitGlobalKeys(_quickHideHwnd);
         InitClickThrough(_quickHideHwnd);
         InitCornerSnap(_quickHideHwnd);
+        InitTrayIcon(_quickHideHwnd);
     }
 
     protected override void OnClosed(EventArgs e)
     {
         SaveLocalResumePosition();
         SaveAppSettings();
+        DisposeTrayIcon();
         DisposeCornerSnap();
         DisposeClickThrough(_quickHideHwnd);
         DisposeGlobalKeys(_quickHideHwnd);

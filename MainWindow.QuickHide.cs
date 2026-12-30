@@ -57,12 +57,14 @@ public partial class MainWindow
 
         InitGlobalKeys(_quickHideHwnd);
         InitClickThrough(_quickHideHwnd);
+        InitCornerSnap(_quickHideHwnd);
     }
 
     protected override void OnClosed(EventArgs e)
     {
         SaveLocalResumePosition();
         SaveAppSettings();
+        DisposeCornerSnap();
         DisposeClickThrough(_quickHideHwnd);
         DisposeGlobalKeys(_quickHideHwnd);
         _quickHideSource?.RemoveHook(QuickHideWndProc);

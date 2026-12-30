@@ -556,7 +556,7 @@
                        Foreground="{StaticResource Brush.TextMuted}"
                        FontSize="10"
                        VerticalAlignment="Center"/>
-            <TextBlock Text="v0.3.0"
+            <TextBlock Text="v0.3.1"
                        Foreground="{StaticResource Brush.TextMuted}"
                        FontSize="10"
                        HorizontalAlignment="Right"

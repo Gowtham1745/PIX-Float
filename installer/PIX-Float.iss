@@ -1,5 +1,5 @@
 #define MyAppName "PIX Float"
-#define MyAppVersion "0.3.0"
+#define MyAppVersion "0.3.1"
 #define MyAppPublisher "PIX Float"
 #define MyAppURL "https://github.com/Gowtham1745/PIX-Float"
 #define MyAppExeName "PIX Float.exe"

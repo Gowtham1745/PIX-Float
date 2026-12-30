@@ -56,7 +56,7 @@
       <ToggleButton x:Name="PinButton" Content="{StaticResource Icon.Pin}" ToolTip="Always on top" Click="Pin_Click" Visibility="Collapsed" Style="{StaticResource IconToggle}"/>
       <Button Content="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" ToolTip="Back to browse (Esc)" Click="Browse_Click" Style="{StaticResource B}"/>
       <CheckBox x:Name="AutoPlay" Content="Autoplay" IsChecked="True" Foreground="White" Focusable="False" VerticalAlignment="Center" Margin="6,0"/>
-      <ComboBox x:Name="SpeedBox" Width="58" Height="26" FontSize="11" VerticalAlignment="Center" Margin="4,0" ToolTip="Playback speed" SelectedIndex="2" SelectionChanged="Speed_Changed" Background="#1A2434" Foreground="White" BorderBrush="#33FFFFFF">
+      <ComboBox x:Name="SpeedBox" Width="58" Height="26" FontSize="11" VerticalAlignment="Center" Margin="4,0" ToolTip="Playback speed" SelectedIndex="2" SelectionChanged="Speed_Changed" Style="{StaticResource DarkComboBox}">
        <ComboBoxItem Content="0.5x" Tag="0.5"/><ComboBoxItem Content="0.75x" Tag="0.75"/><ComboBoxItem Content="1x" Tag="1"/><ComboBoxItem Content="1.25x" Tag="1.25"/><ComboBoxItem Content="1.5x" Tag="1.5"/><ComboBoxItem Content="1.75x" Tag="1.75"/><ComboBoxItem Content="2x" Tag="2"/>
       </ComboBox>
       <Button x:Name="LocalButton" Content="← Local" Click="Back_Click" Style="{StaticResource B}"/>

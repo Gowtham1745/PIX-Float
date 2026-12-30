@@ -87,7 +87,16 @@ public partial class MainWindow
         try
         {
             double left, top, width, height;
-            if (IsFloatingMode || _isFullScreen || WindowState != WindowState.Normal)
+            var alwaysOnTop = IsAlwaysOnTop;
+            if (_youTube != null && _youTube.TryGetPreMiniState(out var preMiniBounds, out var preMiniTopmost))
+            {
+                left = preMiniBounds.Left;
+                top = preMiniBounds.Top;
+                width = preMiniBounds.Width;
+                height = preMiniBounds.Height;
+                alwaysOnTop = preMiniTopmost;
+            }
+            else if (IsFloatingMode || _isFullScreen || WindowState != WindowState.Normal)
             {
                 var bounds = RestoreBounds;
                 left = bounds.IsEmpty ? Left : bounds.Left;
@@ -113,7 +122,7 @@ public partial class MainWindow
                 Height = Math.Max(MinHeight, height),
                 FadePercent = Math.Clamp(_fadePercent, 10, 100),
                 Volume = Math.Clamp(_isMuted ? _volumeBeforeMute : VolumeSlider.Value, 0, 100),
-                AlwaysOnTop = IsAlwaysOnTop
+                AlwaysOnTop = alwaysOnTop
             };
 
             Directory.CreateDirectory(AppDataFolder);

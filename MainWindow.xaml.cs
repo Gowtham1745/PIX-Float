@@ -565,6 +565,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void LoadMedia(string path)
     {
+        SaveLocalResumePosition();
         selectedMediaPath = path;
         SyncQueueWithManualLoad(path);
 

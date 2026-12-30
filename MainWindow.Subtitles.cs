@@ -84,9 +84,7 @@ public partial class MainWindow
                 Margin = new Thickness(4, 0, 6, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 ToolTip = "Playback speed (0.5x – 2x)",
-                Background = new SolidColorBrush(Color.FromRgb(26, 36, 52)),
-                Foreground = Brushes.White,
-                BorderBrush = new SolidColorBrush(Color.FromArgb(80, 255, 255, 255))
+                Style = (Style)FindResource("DarkComboBox")
             };
             foreach (var sp in SpeedOptions)
                 _speedBox.Items.Add(FormatSpeedLabel(sp));

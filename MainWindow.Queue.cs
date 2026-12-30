@@ -154,6 +154,11 @@ public partial class MainWindow
         _queuePanel.Visibility = _queuePanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    private void CloseQueuePanel()
+    {
+        if (_queuePanel != null) _queuePanel.Visibility = Visibility.Collapsed;
+    }
+
     private void AddFilesToQueue()
     {
         var dialog = new OpenFileDialog

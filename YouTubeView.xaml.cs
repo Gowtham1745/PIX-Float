@@ -414,6 +414,13 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         if (Main.FindName("TopBar") is UIElement top) top.Opacity = value;
     }
 
+    public bool TryGetPreMiniState(out Rect bounds, out bool alwaysOnTop)
+    {
+        bounds = _before;
+        alwaysOnTop = _wasTopmost;
+        return _mini;
+    }
+
     private void Mini_Click(object s, RoutedEventArgs e)
     {
         if (_full) Full_Click(s, e);

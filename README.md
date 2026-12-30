@@ -21,10 +21,18 @@
 <p align="center">
   <a href="#overview">Overview</a> ·
   <a href="#features">Features</a> ·
-  <a href="#roadmap">Roadmap</a> ·
+  <a href="#shortcuts-work-from-any-app">Shortcuts</a> ·
   <a href="#getting-started">Getting Started</a> ·
   <a href="#technology">Technology</a> ·
   <a href="#contributing">Contributing</a>
+</p>
+
+<p align="center">
+  <img src="demo.gif" alt="PIX Float demo" width="720" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/Gowtham1745/PIX-Float/releases"><strong>Download PIX Float for Windows</strong></a>
 </p>
 
 ---
@@ -41,52 +49,25 @@ PIX Float is being developed with **C#, .NET 10 and WPF**, with a clean dark int
 
 ## Features
 
-### Local media playback
+- **Local video and audio:** MP4, MKV, AVI, MOV, WMV, MP3, WAV and more (depends on Windows media support). Drag and drop works.
+- **Floating mini player:** always on top, aspect ratio lock, snaps to screen edges and corners.
+- **YouTube inside the app:** search and recommendations need your own free YouTube Data API v3 key.
+- **Queue:** add, remove and reorder local files, with auto-play of the next one.
+- **Subtitles and speed:** `.srt` subtitles and 0.5x to 2x playback.
+- **Fade:** dim the video when you want it less visible.
+- **Resume:** continue where you stopped.
+- **Tray icon:** open, play/pause or exit.
 
-- Open local video files, including common formats such as MP4, MKV, AVI, MOV and WMV, subject to Windows media support.
-- Open local audio files, including common formats such as MP3 and WAV, subject to Windows media support.
-- Play local video with audio.
-- A dedicated desktop interface with a welcome / empty state.
-- Dark, liquid-glass-inspired styling.
+## Shortcuts (work from any app)
 
-### Floating-player experience
-
-- A compact player mode is part of the project direction.
-- The intended experience is a movable, resizable, always-on-top video window.
-- Aspect-ratio-aware sizing is a key design goal for landscape, portrait and 4:3 videos.
-
-### Playback experience
-
-- The player interface is being developed around familiar controls: play/pause, stop, timeline seeking, volume, mute and fullscreen.
-- These controls and floating-mode behaviour are being validated as development continues.
-
-## Screenshots
-
-Screenshots will be added here after the current desktop and floating experiences are captured and verified.
-
-<!-- Suggested future screenshots:
-- docs/screenshots/main-window.png
-- docs/screenshots/video-playback.png
-- docs/screenshots/floating-player.png
--->
-
-## Roadmap
-
-PIX Float is actively evolving. Planned features are clearly separated from the current local-media baseline.
-
-| Status | Feature | Description |
-|:--:|---|---|
-| In progress | Playback controls | Verify and refine play/pause, stop, seeking, volume, mute and fullscreen |
-| Planned | True floating video window | Keep the actual video in a compact, movable, resizable, always-on-top window |
-| Planned | Aspect-ratio awareness | Preserve landscape, portrait, 4:3 and custom video proportions |
-| Planned | YouTube playback | Open supported YouTube links inside PIX Float using the official embedded player |
-| Planned | Playlist and queue | Add, remove, reorder and play the next supported video |
-| Planned | Browser handoff | Explore sending a YouTube link from a browser to PIX Float |
-| Planned | Drag and drop | Open local media by dropping files into the app |
-| Planned | Keyboard shortcuts | Add convenient playback and window controls |
-| Planned | Transparency | Adjustable window opacity and a cleaner floating experience |
-
-**YouTube note:** YouTube support is planned, not currently advertised as a working feature. Implementation will follow YouTube's official player/API requirements and will not bypass ads, DRM, sign-in or other playback restrictions.
+| Keys | Action |
+|---|---|
+| Ctrl+Alt+H | Quick hide: pause, mute and hide. Press again to bring it back |
+| Ctrl+Alt+Space | Play / pause |
+| Ctrl+Alt+Left / Right | Back / forward 10 seconds |
+| Ctrl+Alt+Up / Down | Fade up / down |
+| Ctrl+Alt+N / P | Next / previous |
+| Ctrl+Alt+T | Click-through mode (local video only) |
 
 ## Getting Started
 
@@ -120,11 +101,7 @@ PIX Float is actively evolving. Planned features are clearly separated from the 
 
 ### Install PIX Float (Windows)
 
-The project is adding a guided Windows installer. The intended download is a single **PIX Float Setup** `.exe` from GitHub Releases. It will publish a self-contained Windows x64 build, so users should not need to install the .NET runtime separately.
-
-The setup wizard is designed to let users choose an installation folder, create a Start Menu shortcut, optionally create a desktop shortcut, and launch PIX Float after installation. Windows controls taskbar pinning; after installation, users can right-click the PIX Float shortcut or running app and choose **Pin to taskbar** where Windows offers that option.
-
-Installer source: `installer/PIX-Float.iss`. The GitHub Actions workflow builds the installer on Windows and attaches it to tagged GitHub Releases. Until a release artifact is published and tested, the installer should be treated as under development.
+Download **PIX Float Setup** from [Releases](https://github.com/Gowtham1745/PIX-Float/releases). You do not need to install .NET separately.
 
 ### Publish a Windows build
 
@@ -144,25 +121,8 @@ To create the setup `.exe`, install Inno Setup 6 and compile `installer/PIX-Floa
 | Framework | .NET 10 |
 | Desktop UI | Windows Presentation Foundation (WPF) |
 | UI markup | XAML |
-| Current media component | WPF MediaElement |
+| Media components | WPF MediaElement, Microsoft WebView2 |
 | Target platform | Windows 10 / 11 |
-
-## Project Structure
-
-```text
-PIX-Float/
-├── pix-float-logo.png
-├── pix-float-logo.ico
-├── App.xaml
-├── App.xaml.cs
-├── AssemblyInfo.cs
-├── MainWindow.xaml
-├── MainWindow.xaml.cs
-├── Styles.xaml
-├── PIX.Float.csproj
-├── README.md
-└── .gitignore
-```
 
 ## Design Direction
 
@@ -188,7 +148,7 @@ Please avoid reporting planned features as existing functionality.
 
 ## License
 
-A license has not yet been added to this repository. Until a license file is published, the source code is not granted an open-source reuse license.
+PIX Float is released under the [MIT License](LICENSE).
 
 ---
 

@@ -56,10 +56,12 @@ public partial class MainWindow
         }
 
         InitGlobalKeys(_quickHideHwnd);
+        InitClickThrough(_quickHideHwnd);
     }
 
     protected override void OnClosed(EventArgs e)
     {
+        DisposeClickThrough(_quickHideHwnd);
         DisposeGlobalKeys(_quickHideHwnd);
         _quickHideSource?.RemoveHook(QuickHideWndProc);
         _quickHideSource = null;
@@ -94,6 +96,7 @@ public partial class MainWindow
 
     private void EnterQuickHide()
     {
+        DisableClickThrough();
         _isQuickHidden = true;
         _quickHideWasMinimized = WindowState == WindowState.Minimized;
         _quickHideWasLocalMuted = _isMuted;

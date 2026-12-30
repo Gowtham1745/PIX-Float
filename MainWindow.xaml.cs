@@ -594,6 +594,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void CloseMedia()
     {
+        DisableClickThrough();
         ExitFullScreen();
 
         // The mini player has no welcome screen, so go back to the normal window

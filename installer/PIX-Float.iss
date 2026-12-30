@@ -1,5 +1,5 @@
 #define MyAppName "PIX Float"
-#define MyAppVersion "0.2.0"
+#define MyAppVersion "0.3.0"
 #define MyAppPublisher "PIX Float"
 #define MyAppURL "https://github.com/Gowtham1745/PIX-Float"
 #define MyAppExeName "PIX Float.exe"
@@ -26,7 +26,7 @@ WizardStyle=modern
 Compression=lzma2
 SolidCompression=yes
 Uninstallable=yes
-VersionInfoVersion=0.2.0.0
+VersionInfoVersion={#MyAppVersion}.0
 VersionInfoProductName=PIX Float
 VersionInfoDescription=PIX Float Windows media player setup
 

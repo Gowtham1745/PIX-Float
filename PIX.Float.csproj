@@ -13,7 +13,7 @@
     <Description>Lightweight floating video player for Windows. Your Work. Your Visuals. Your Control.</Description>
     <Company>PIX Float</Company>
     <Copyright>Copyright 2026 PIX Float</Copyright>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <PackageId>PIX Float</PackageId>
     <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>

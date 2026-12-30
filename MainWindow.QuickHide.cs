@@ -61,6 +61,7 @@ public partial class MainWindow
 
     protected override void OnClosed(EventArgs e)
     {
+        SaveAppSettings();
         DisposeClickThrough(_quickHideHwnd);
         DisposeGlobalKeys(_quickHideHwnd);
         _quickHideSource?.RemoveHook(QuickHideWndProc);

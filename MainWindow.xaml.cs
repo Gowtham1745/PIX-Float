@@ -119,6 +119,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         // Initialize fade overlay to default (fully opaque video)
         ApplyFade();
 
+        LoadAppSettings();
+
         // Initialize loading spinner storyboard (infinite rotation)
         _spinnerStoryboard = new Storyboard();
         var spinnerRotate = new DoubleAnimation(0, 360, new Duration(TimeSpan.FromSeconds(0.9)))

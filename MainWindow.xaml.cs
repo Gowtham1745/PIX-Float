@@ -135,6 +135,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        InitQueueUi();
         if (_splashDone) return;
 
         _splashStoryboard = new Storyboard();
@@ -564,6 +565,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void LoadMedia(string path)
     {
         selectedMediaPath = path;
+        SyncQueueWithManualLoad(path);
 
         // Show loading overlay immediately so the user gets feedback
         SkipSplash();
@@ -740,6 +742,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (!string.IsNullOrEmpty(selectedMediaPath))
             ResumeStore.Clear(ResumeStore.LocalKey(selectedMediaPath));
+        if (TryAutoPlayNextInQueue()) return;
         VideoPlayer.Stop();
         _positionUpdateTimer.Stop();
         SetTimeline(0);

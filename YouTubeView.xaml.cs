@@ -41,6 +41,7 @@ public partial class YouTubeView : UserControl
     private bool _updating, _muted, _mini, _full;
     private bool _quickHidden, _muteBeforeQuickHide;
     private string _lastId = "";
+    private string _speedAppliedId = "";
     private double _lastPos, _lastDur;
     private DateTime _lastResumeSave = DateTime.MinValue;
     private Rect _before;
@@ -147,6 +148,7 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         Status.Visibility = Show(_error || (!small && !_mini));
         Volume.Visibility = Show(!small);
         AutoPlay.Visibility = Show(!_mini);   // keeps the mini control bar short
+        SpeedBox.Visibility = Show(!_mini);
         PinButton.Visibility = CloseButton.Visibility = Surface.Visibility = Show(_mini);
         FullButton.Visibility = Show(!_mini);
 
@@ -211,6 +213,7 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         SaveYouTubeResume();
         _browsing = false;
         _lastId = "";
+        _speedAppliedId = "";
         _lastPos = _lastDur = 0;
         _playlist = list != "";
         ApplyFade();
@@ -324,6 +327,11 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
             if (_error && DateTime.Now - _errorAt > TimeSpan.FromSeconds(6)) { _error = false; Arrange(); }
         }
         // state 0 = ended. A pasted playlist advances by itself.
+        if (state == 1 && id != "" && id != _speedAppliedId)
+        {
+            _speedAppliedId = id;
+            _ = ApplySpeedAsync();
+        }
         if (state == 1) _endedId = "";
         else if (state == 0 && id != _endedId)
         {
@@ -367,6 +375,15 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
     private async void Forward_Click(object s, RoutedEventArgs e) => await Run("player?.seekTo(player.getCurrentTime()+10,true)");
     private async void Mute_Click(object s, RoutedEventArgs e) { _muted = !_muted; MuteButton.Content = FindResource(_muted ? "Icon.Mute" : "Icon.Volume"); await Run(_muted ? "player?.mute()" : "player?.unMute()"); }
     private async void Volume_Changed(object s, RoutedPropertyChangedEventArgs<double> e) { if (IsLoaded) await Run($"player?.setVolume({(int)e.NewValue})"); }
+    private async void Speed_Changed(object s, SelectionChangedEventArgs e) { if (IsLoaded) await ApplySpeedAsync(); }
+    private async Task ApplySpeedAsync()
+    {
+        if (SpeedBox.SelectedItem is ComboBoxItem item && double.TryParse(item.Tag?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var rate))
+        {
+            try { await Run($"player?.setPlaybackRate({rate.ToString(System.Globalization.CultureInfo.InvariantCulture)})"); }
+            catch { /* window may be closing */ }
+        }
+    }
     private async void Seek_Changed(object s, RoutedPropertyChangedEventArgs<double> e) { if (!_updating && IsLoaded) await Run($"player?.seekTo({(int)e.NewValue},true)"); }
     // Fades the video, browse screen and title bar; the control bar stays readable
     private void Fade_Changed(object s, RoutedPropertyChangedEventArgs<double> e) { if (IsLoaded) ApplyFade(); }

@@ -136,6 +136,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         InitQueueUi();
+        InitSubtitlesAndSpeedUi();
         if (_splashDone) return;
 
         _splashStoryboard = new Storyboard();
@@ -599,6 +600,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void CloseMedia()
     {
         SaveLocalResumePosition();
+        ClearSubtitles();
         DisableClickThrough();
         ExitFullScreen();
 
@@ -686,6 +688,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _videoHeight = VideoPlayer.NaturalVideoHeight;
 
         ApplyVolume();
+        ApplyLocalPlaybackSpeed();
+        if (!string.IsNullOrEmpty(selectedMediaPath))
+            TryAutoLoadSubtitles(selectedMediaPath);
         EnforceQuickHideOnLocalMedia();
 
         // Apply current fade opacity
@@ -1238,6 +1243,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         // Update timeline slider without triggering user-seeking logic
         SetTimeline(position);
+        UpdateSubtitleDisplay(position);
 
         // Update play/pause button state
         if (position >= duration)

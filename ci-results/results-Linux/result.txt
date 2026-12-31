@@ -1,0 +1,15 @@
+PASS video plays
+PASS picture drawn
+PASS duration
+PASS seek
+PASS pause
+PASS resume playing
+PASS subtitle shown
+PASS queue next
+PASS resume position
+PASS mini player
+PASS click-through on
+PASS click-through off
+PASS leave mini player
+PASS window size restored
+DONE

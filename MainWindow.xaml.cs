@@ -278,14 +278,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             ApplyFloatingSize();
             ApplyFloatingLayout();
+
+            // Not in Alt+Tab, so keep it on top or it would be lost behind other apps
+            _pinnedBeforeMini = IsAlwaysOnTop;
+            IsAlwaysOnTop = true;
         }
         else
         {
             Width = _desktopWidth;
             Height = _desktopHeight;
             ApplyDesktopLayout();
+            IsAlwaysOnTop = _pinnedBeforeMini;
         }
 
+        SetHiddenFromAltTab(IsFloatingMode);
         ApplyControlsState();
 
         // Reapply fade opacity for the new layout
@@ -913,8 +919,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void Hide_Click(object sender, RoutedEventArgs e)
     {
-        // Minimize the window (hide from view but keep running)
-        WindowState = WindowState.Minimized;
+        // The mini player has no taskbar button, so hide to the tray icon instead
+        if (IsFloatingMode && _trayAdded) Hide();
+        else WindowState = WindowState.Minimized;
     }
 
     // ---- Escape to exit full screen ----
@@ -958,7 +965,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void VideoContainer_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (!IsFloatingMode) return;
+        // Dragging moves the mini player only while the controls are on
+        if (!IsFloatingMode || !_controlsOn) return;
 
         var target = e.OriginalSource as DependencyObject;
         // Don't drag if clicking interactive controls

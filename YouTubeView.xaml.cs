@@ -419,6 +419,7 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         }
         UpdateFrame();
         Arrange();
+        (w as MainWindow)?.SetHiddenFromAltTab(_mini);
     }
 
     private void Pin_Click(object s, RoutedEventArgs e) => Main.Topmost = PinButton.IsChecked == true;
@@ -426,7 +427,7 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
 
     private void Surface_Down(object s, MouseButtonEventArgs e)
     {
-        if (!_mini) return;   // a click on the video does nothing
+        if (!_mini || !_controlsOn) return;   // clicks and drags do nothing while controls are off
         _pressed = true;
         _pressPoint = e.GetPosition(this);
         Surface.CaptureMouse();

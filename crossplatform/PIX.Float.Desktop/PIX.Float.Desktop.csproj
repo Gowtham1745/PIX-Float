@@ -12,7 +12,17 @@
     <PackageReference Include="Avalonia" Version="11.3.24" />
     <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
-    <PackageReference Include="LibVLCSharp.Avalonia" Version="3.10.2" />
+    <PackageReference Include="LibVLCSharp" Version="3.10.2" />
+    <PackageReference Include="SharpHook" Version="7.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="..\..\pix-float-logo.ico" Link="Assets\pix-float-logo.ico" />
+  </ItemGroup>
+
+  <!-- Shared with the Windows app, unchanged -->
+  <ItemGroup>
+    <Compile Include="..\..\ResumeStore.cs" Link="Shared\ResumeStore.cs" />
   </ItemGroup>
 
   <!-- Native VLC libraries. Linux uses the system packages instead. -->

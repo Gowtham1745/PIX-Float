@@ -21,53 +21,82 @@ jobs:
           dotnet build PIX.Float.csproj -c Debug -warnaserror
           dotnet build PIX.Float.csproj -c Release -warnaserror
 
-  desktop-app:
+  desktop-test:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - name: Build (compile only, not a playback test)
-        run: dotnet build crossplatform/PIX.Float.Desktop/PIX.Float.Desktop.csproj -c Release
-
-  linux-screenshot:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-      - name: Install VLC and a virtual desktop
+      - name: Install test tools (Linux)
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y vlc libvlc-dev ffmpeg xvfb openbox picom imagemagick
-      - name: Build the app and make a test video
+      - name: Install test tools (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - name: Build
+        shell: bash
         run: |
-          dotnet build crossplatform/PIX.Float.Desktop/PIX.Float.Desktop.csproj -c Release -o out
-          ffmpeg -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=440 -t 60 -pix_fmt yuv420p test.mp4
-      - name: Play the video and take a screenshot
+          mkdir -p results
+          dotnet build crossplatform/PIX.Float.Desktop/PIX.Float.Desktop.csproj -c Release -o out 2>&1 | tee results/build.log
+      - name: Make test videos
+        shell: bash
+        run: |
+          ffmpeg -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=440 -t 60 -pix_fmt yuv420p one.mp4
+          cp one.mp4 two.mkv.tmp && ffmpeg -i two.mkv.tmp -c copy -f matroska two.mkv
+          printf '1\n00:00:00,000 --> 00:01:00,000\nPIX Float subtitle test\n' > one.srt
+      - name: Run the player test
+        shell: bash
         run: |
           cat > run.sh <<'SH'
-          openbox &
-          picom --backend xrender &
-          sleep 2
-          dotnet "out/PIX.Float.Desktop.dll" "$PWD/test.mp4" > app.log 2>&1 &
+          if [ "$(uname)" = Linux ]; then openbox & picom --backend xrender & sleep 2; fi
+          export PIXFLOAT_TEST="$PWD/results/result.txt"
+          dotnet out/PIX.Float.Desktop.dll one.mp4 two.mkv > results/app.log 2>&1 &
           app=$!
-          sleep 15
-          import -window root screenshot.png
-          if kill -0 $app; then kill $app; else echo "App exited early"; cat app.log; exit 1; fi
+          for i in $(seq 1 90); do
+            grep -q DONE results/result.txt 2>/dev/null && break
+            kill -0 $app 2>/dev/null || break
+            sleep 1
+          done
+          sleep 2
+          if [ "$(uname)" = Linux ]; then import -window root results/screenshot.png; else screencapture -x results/screenshot.png || true; fi
+          kill $app 2>/dev/null || true
+          cat results/result.txt results/app.log
+          grep -q DONE results/result.txt && ! grep -q FAIL results/result.txt
           SH
-          xvfb-run -a -s "-screen 0 1280x720x24" bash run.sh
-      - name: Upload screenshot and log
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a -s "-screen 0 1280x720x24" bash run.sh; else bash run.sh; fi
+      - name: Keep the results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: linux-screenshot
-          path: |
-            screenshot.png
-            app.log
+          name: results-${{ runner.os }}
+          path: results
+
+  # Copies the results to the ci-results branch so they can be read with plain git
+  report:
+    needs: desktop-test
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: ci-results
+      - name: Publish results
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan ci-results
+          git rm -rfq .
+          git add ci-results
+          git commit -qm "Test results for $GITHUB_SHA"
+          git push -f origin ci-results

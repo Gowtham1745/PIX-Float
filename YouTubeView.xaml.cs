@@ -152,6 +152,9 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
 
     private Window Main => Window.GetWindow(this)!;
 
+    /// <summary>Mini player showing only video, so clicks may go to the app behind.</summary>
+    public bool IsPassiveMini => _mini && _clean;
+
     public async Task Run(string script)
     {
         if (Web.CoreWebView2 != null) await Web.ExecuteScriptAsync(script);

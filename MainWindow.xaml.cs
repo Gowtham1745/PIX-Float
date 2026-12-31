@@ -294,11 +294,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SetHiddenFromAltTab(IsFloatingMode);
         ApplyControlsState();
 
-        // Reapply fade opacity for the new layout
-        if (VideoPlayer.Source != null)
-        {
-            ApplyFade();
-        }
+        // Reapply fade for the new layout
+        ApplyFade();
     }
 
     private void ApplyFloatingSize()
@@ -615,9 +612,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void ApplyFade()
     {
-        var overlayOpacity = (100 - _fadePercent) / 100.0;
-        if (FadeOverlay != null)
-            FadeOverlay.Opacity = overlayOpacity;
+        if (FadeOverlay == null) return;
+
+        // Desktop mode dims the video. The mini player makes it see-through; the controls stay solid.
+        if (IsFloatingMode)
+        {
+            _backgroundBeforeMini ??= WindowFrame.Background;
+            WindowFrame.Background = Brushes.Transparent;
+        }
+        else if (_backgroundBeforeMini != null)
+        {
+            WindowFrame.Background = _backgroundBeforeMini;
+            _backgroundBeforeMini = null;
+        }
+
+        FadeOverlay.Opacity = IsFloatingMode ? 0 : (100 - _fadePercent) / 100.0;
+        VideoPlayer.Opacity = IsFloatingMode ? _fadePercent / 100.0 : 1;
+        if (_subtitleBanner != null) _subtitleBanner.Opacity = VideoPlayer.Opacity;
     }
 
     private void ShowLoading()

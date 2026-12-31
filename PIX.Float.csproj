@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <!-- The cross-platform app has its own project; keep it out of the Windows build -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);crossplatform\**</DefaultItemExcludes>
     <AssemblyName>PIX Float</AssemblyName>
     <ApplicationIcon>pix-float-logo.ico</ApplicationIcon>
     <Product>PIX Float</Product>

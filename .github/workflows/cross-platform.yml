@@ -1,0 +1,73 @@
+name: Cross-platform build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [cross-platform]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-app:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Existing Windows app still builds
+        run: |
+          dotnet build PIX.Float.csproj -c Debug -warnaserror
+          dotnet build PIX.Float.csproj -c Release -warnaserror
+
+  desktop-app:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build (compile only, not a playback test)
+        run: dotnet build crossplatform/PIX.Float.Desktop/PIX.Float.Desktop.csproj -c Release
+
+  linux-screenshot:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install VLC and a virtual desktop
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y vlc libvlc-dev ffmpeg xvfb openbox picom imagemagick
+      - name: Build the app and make a test video
+        run: |
+          dotnet build crossplatform/PIX.Float.Desktop/PIX.Float.Desktop.csproj -c Release -o out
+          ffmpeg -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=440 -t 60 -pix_fmt yuv420p test.mp4
+      - name: Play the video and take a screenshot
+        run: |
+          cat > run.sh <<'SH'
+          openbox &
+          picom --backend xrender &
+          sleep 2
+          dotnet "out/PIX.Float.Desktop.dll" "$PWD/test.mp4" > app.log 2>&1 &
+          app=$!
+          sleep 15
+          import -window root screenshot.png
+          if kill -0 $app; then kill $app; else echo "App exited early"; cat app.log; exit 1; fi
+          SH
+          xvfb-run -a -s "-screen 0 1280x720x24" bash run.sh
+      - name: Upload screenshot and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-screenshot
+          path: |
+            screenshot.png
+            app.log

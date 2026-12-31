@@ -48,12 +48,14 @@ public partial class MainWindow
                 Move(-1);
                 await Wait(4);
                 Check("resume position", _player.Time > 25000);
+                var normal = ClientSize;
                 ToggleMini();
                 await Wait(2);
                 Check("mini player", _mini && !ControlBar.IsVisible && _player.IsPlaying);
                 ToggleMini();
                 await Wait(2);
                 Check("leave mini player", !_mini && ControlBar.IsVisible);
+                Check("window size restored", Math.Abs(ClientSize.Width - normal.Width) < 5 && Math.Abs(ClientSize.Height - normal.Height) < 5);
                 FadeSlider.Value = 40;   // clearly visible in the screenshot
                 await Wait(1);
             }

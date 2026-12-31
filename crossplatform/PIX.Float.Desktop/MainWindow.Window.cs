@@ -88,13 +88,20 @@ public partial class MainWindow
         {
             SystemDecorations = SystemDecorations.Full;
             Topmost = TopmostBox.IsChecked == true;
-            MinWidth = 640;
-            MinHeight = 360;
-            Width = _normalSize.Width;
-            Height = _normalSize.Height;
+            // Linux reports the title bar change late, so restore the size after it
+            DispatcherTimer.RunOnce(RestoreNormalSize, TimeSpan.FromMilliseconds(300));
         }
         ShowControls();
         Settle();
+    }
+
+    private void RestoreNormalSize()
+    {
+        if (_mini) return;
+        Width = _normalSize.Width;
+        Height = _normalSize.Height;
+        MinWidth = 640;
+        MinHeight = 360;
     }
 
     private void ToggleFullScreen()

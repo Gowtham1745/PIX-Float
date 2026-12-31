@@ -13,7 +13,25 @@ env:
   APP: crossplatform/PIX.Float.Desktop/PIX.Float.Desktop.csproj
 
 jobs:
+  # Made once on Linux, so the Macs never need ffmpeg from Homebrew
+  videos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          mkdir videos && cd videos
+          ffmpeg -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=440 -t 60 -pix_fmt yuv420p one.mp4
+          ffmpeg -i one.mp4 -c copy two.mkv
+          printf '1\n00:00:00,000 --> 00:01:00,000\nPIX Float subtitle test\n' > one.srt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-videos
+          path: videos
+
   package:
+    needs: videos
     strategy:
       fail-fast: false
       matrix:
@@ -28,6 +46,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: test-videos
       - name: Publish
         run: dotnet publish "$APP" -c Release -r ${{ matrix.rid }} --self-contained -o publish
 
@@ -57,12 +78,11 @@ jobs:
           EOF
           chmod 755 pkg/opt/pix-float/PIX.Float.Desktop
           dpkg-deb --build --root-owner-group pkg dist/pix-float_${VERSION}_amd64.deb
-          sudo apt-get install -y ./dist/pix-float_${VERSION}_amd64.deb ffmpeg xvfb openbox
+          sudo apt-get install -y ./dist/pix-float_${VERSION}_amd64.deb xvfb openbox
 
       - name: Make the .dmg
         if: runner.os == 'macOS'
         run: |
-          brew install ffmpeg
           app="dmg/PIX Float.app/Contents"
           mkdir -p "$app/MacOS" "$app/Resources" dist
           cp -R publish/. "$app/MacOS/"
@@ -86,10 +106,8 @@ jobs:
           hdiutil create -volname "PIX Float" -srcfolder dmg -format UDZO dist/PIX-Float-$VERSION-${{ matrix.rid }}.dmg
 
       - name: Test the packaged app
+        timeout-minutes: 5
         run: |
-          ffmpeg -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=440 -t 60 -pix_fmt yuv420p one.mp4
-          ffmpeg -i one.mp4 -c copy two.mkv
-          printf '1\n00:00:00,000 --> 00:01:00,000\nPIX Float subtitle test\n' > one.srt
           cat > run.sh <<'SH'
           if [ "$(uname)" = Linux ]; then
             openbox & sleep 2; bin=/opt/pix-float/PIX.Float.Desktop
@@ -103,7 +121,7 @@ jobs:
             kill -0 $app 2>/dev/null || break
             sleep 1
           done
-          kill $app 2>/dev/null || true
+          kill -9 $app 2>/dev/null || true
           cat result.txt app.log
           grep -q DONE result.txt && ! grep -q FAIL result.txt
           SH

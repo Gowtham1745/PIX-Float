@@ -49,8 +49,8 @@ public partial class MainWindow : Window
             // Buttons and the resize grip handle their own clicks
             if (e.Source != VideoArea && e.Source != VideoImage && e.Source != FadeOverlay) return;
             if (!e.GetCurrentPoint(VideoArea).Properties.IsLeftButtonPressed) return;
-            if (_mini) BeginMoveDrag(e);
-            else TogglePlayPause();
+            // A click does nothing. The mini player can be dragged while the controls are on.
+            if (_mini && _controlsOn) BeginMoveDrag(e);
         };
 
         SetupWindowFeatures();
@@ -74,7 +74,7 @@ public partial class MainWindow : Window
             _libVlc = new LibVLC("--no-sub-autodetect-file");
             _player = new MediaPlayer(_libVlc);
             // VLC raises events on its own thread
-            _player.EncounteredError += (_, _) => Dispatcher.UIThread.Post(() => StatusText.Text = "Cannot play this file.");
+            _player.EncounteredError += (_, _) => Dispatcher.UIThread.Post(() => { StatusText.Text = "Cannot play this file."; SetControls(true); });
             _player.EndReached += (_, _) => Dispatcher.UIThread.Post(OnEnded);
             _surface = new VideoSurface(VideoImage);
             _surface.Attach(_player);
@@ -133,6 +133,7 @@ public partial class MainWindow : Window
         _needsSetup = true;
         StatusText.Text = Path.GetFileName(path);
         LoadSubtitles(Path.ChangeExtension(path, ".srt"));
+        ApplyControls();
 
         using var media = new Media(_libVlc, new Uri(path));
         _player.Play(media);
@@ -301,7 +302,7 @@ public partial class MainWindow : Window
 
     private void Fade_Changed(object? sender, RangeBaseValueChangedEventArgs e)
     {
-        if (FadeOverlay != null) FadeOverlay.Opacity = (100 - e.NewValue) / 100;
+        if (FadeOverlay != null) ApplyFade();
     }
 
     private void Timeline_Changed(object? sender, RangeBaseValueChangedEventArgs e)

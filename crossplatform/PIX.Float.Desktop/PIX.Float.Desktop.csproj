@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <AvaloniaResource Include="..\..\pix-float-logo.ico" Link="Assets\pix-float-logo.ico" />
+    <AvaloniaResource Include="..\..\pix-float-mark.png" Link="Assets\pix-float-mark.png" />
   </ItemGroup>
 
   <!-- Shared with the Windows app, unchanged -->

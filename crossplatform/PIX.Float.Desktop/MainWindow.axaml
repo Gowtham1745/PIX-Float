@@ -1,7 +1,15 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="PIX.Float.Desktop.MainWindow"
-        Title="PIX Float" Width="960" Height="600" MinWidth="640" MinHeight="360" Background="#0B0E14">
+        Title="PIX Float" Width="960" Height="600" MinWidth="640" MinHeight="360" Background="#0B0E14" TransparencyLevelHint="Transparent">
+  <Window.Styles>
+    <Style Selector="ToggleButton#ControlsToggle">
+      <Setter Property="Opacity" Value="0.6" />
+    </Style>
+    <Style Selector="ToggleButton#ControlsToggle:pointerover">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+  </Window.Styles>
   <DockPanel>
     <!-- Controls stay outside the video, so nothing depends on drawing over it -->
     <StackPanel x:Name="ControlBar" DockPanel.Dock="Bottom" Margin="12,6,12,10" Spacing="6">
@@ -54,11 +62,20 @@
       <StackPanel x:Name="MiniBar" Orientation="Horizontal" Spacing="6" Margin="6" IsVisible="False"
                   HorizontalAlignment="Right" VerticalAlignment="Top">
         <Button Content="Play / Pause" Click="PlayPause_Click" />
+        <ToggleButton Content="Mute" IsChecked="{Binding #MuteButton.IsChecked, Mode=TwoWay}" />
+        <TextBlock Text="Fade" Foreground="White" VerticalAlignment="Center" />
+        <Slider Width="90" Minimum="10" Maximum="100" Value="{Binding #FadeSlider.Value, Mode=TwoWay}" />
         <Button Content="Expand" Click="Mini_Click" />
         <Button Content="X" Click="Close_Click" />
       </StackPanel>
       <Border Width="18" Height="18" Background="#60FFFFFF" HorizontalAlignment="Right" VerticalAlignment="Bottom"
               Cursor="BottomRightCorner" PointerPressed="Grip_Pressed" IsVisible="{Binding #MiniBar.IsVisible}" />
+      <!-- Controls on/off. Keep last so it stays on top -->
+      <ToggleButton x:Name="ControlsToggle" Width="28" Height="28" Margin="10" Padding="0" CornerRadius="14"
+                    Background="#99000000" Focusable="False" IsVisible="False" Click="ControlsToggle_Click"
+                    HorizontalAlignment="Left" VerticalAlignment="Bottom" ToolTip.Tip="Show / hide controls">
+        <Image Source="/Assets/pix-float-mark.png" Width="16" Height="16" Margin="2,0,0,0" />
+      </ToggleButton>
     </Panel>
   </DockPanel>
 </Window>

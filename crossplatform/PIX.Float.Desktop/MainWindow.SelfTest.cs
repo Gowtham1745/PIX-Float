@@ -48,10 +48,22 @@ public partial class MainWindow
                 Move(-1);
                 await Wait(4);
                 Check("resume position", _player.Time > 25000);
+                Check("controls hidden while playing", !ControlBar.IsVisible && ControlsToggle.IsVisible);
+                SetControls(true);
+                await Wait(1);
+                Check("controls on", ControlBar.IsVisible && _player.IsPlaying);
+                SetControls(false);
+                await Wait(1);
+                Check("controls off", !ControlBar.IsVisible && _player.IsPlaying);
                 var normal = ClientSize;
                 ToggleMini();
                 await Wait(2);
                 Check("mini player", _mini && !ControlBar.IsVisible && _player.IsPlaying);
+                SetControls(true);
+                FadeSlider.Value = 50;
+                await Wait(1);
+                Check("mini controls and see-through fade", MiniBar.IsVisible && VideoImage.Opacity < 0.6);
+                SetControls(false);
                 SetClickThrough(true);
                 await Wait(1);
                 Check("click-through on", _clickThrough);
@@ -59,7 +71,7 @@ public partial class MainWindow
                 Check("click-through off", !_clickThrough);
                 ToggleMini();
                 await Wait(2);
-                Check("leave mini player", !_mini && ControlBar.IsVisible);
+                Check("leave mini player", !_mini && !ControlBar.IsVisible && VideoImage.Opacity > 0.9);
                 Check("window size restored", Math.Abs(ClientSize.Width - normal.Width) < 5 && Math.Abs(ClientSize.Height - normal.Height) < 5);
                 FadeSlider.Value = 40;   // clearly visible in the screenshot
                 await Wait(1);

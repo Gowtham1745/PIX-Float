@@ -2,18 +2,18 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
 
 namespace PIX.Float.Desktop;
 
-// Mini player, fullscreen, auto-hiding controls, aspect lock, snapping, tray and quick hide
+// Mini player, fullscreen, controls on/off, aspect lock, snapping, tray and quick hide
 public partial class MainWindow
 {
     private const int SnapDistance = 24;
-    private readonly DispatcherTimer _idle = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly DispatcherTimer _settle = new() { Interval = TimeSpan.FromMilliseconds(400) };
-    private bool _mini;
+    private bool _mini, _controlsOn;
     private Size _normalSize;
     private TrayIcon? _tray;
 
@@ -37,24 +37,17 @@ public partial class MainWindow
         _tray = new TrayIcon { Icon = icon, ToolTipText = "PIX Float", Menu = menu };
         _tray.Clicked += (_, _) => Restore();
         TrayIcon.SetIcons(Application.Current!, new TrayIcons { _tray });
-        Closed += (_, _) => { _idle.Stop(); _settle.Stop(); _tray?.Dispose(); _hook?.Dispose(); };
+        Closed += (_, _) => { _passTimer.Stop(); _settle.Stop(); _tray?.Dispose(); _hook?.Dispose(); };
         Opened += (_, _) => StartGlobalKeys();
-
-        _idle.Tick += (_, _) =>
-        {
-            _idle.Stop();
-            if (_player?.IsPlaying != true) return;
-            if (WindowState == WindowState.FullScreen && !ControlBar.IsPointerOver) ControlBar.IsVisible = false;
-            if (_mini && !MiniBar.IsPointerOver) MiniBar.IsVisible = false;
-        };
-        AddHandler(PointerMovedEvent, (_, _) => ShowControls(), RoutingStrategies.Tunnel);
 
         // Wait until a move or resize has finished before adjusting the window
         _settle.Tick += (_, _) => { _settle.Stop(); LockAspect(); SnapToCorner(); };
         PositionChanged += (_, _) => Settle();
-        Resized += (_, _) => Settle();
+        Resized += (_, _) => { Settle(); ApplyInput(); };
 
-        VideoArea.DoubleTapped += (_, _) => ToggleFullScreen();
+        // macOS and Windows have to watch the pointer to leave the button clickable
+        _passTimer.Tick += (_, _) => ApplyInput();
+        if (!OperatingSystem.IsLinux()) _passTimer.Start();
     }
 
     private void Settle()
@@ -63,18 +56,41 @@ public partial class MainWindow
         _settle.Start();
     }
 
-    private void ShowControls()
+    // The only place that shows or hides controls. Mouse movement never calls it.
+    private void ApplyControls()
     {
-        ControlBar.IsVisible = !_mini;
-        MiniBar.IsVisible = _mini;
-        _idle.Stop();
-        _idle.Start();
+        ControlsToggle.IsChecked = _controlsOn;
+        ControlsToggle.IsVisible = _path != null;
+        // With nothing loaded the bar stays, because it holds the Open button
+        ControlBar.IsVisible = !_mini && (_controlsOn || _path == null);
+        MiniBar.IsVisible = _mini && _controlsOn;
+        if (!ControlBar.IsVisible && !_mini) QueueButton.IsChecked = false;
+        ApplyInput();
+    }
+
+    private void SetControls(bool on)
+    {
+        _controlsOn = on;
+        ApplyControls();
+    }
+
+    private void ControlsToggle_Click(object? sender, RoutedEventArgs e) => SetControls(ControlsToggle.IsChecked == true);
+
+    // Desktop mode dims the video. The mini player makes it see-through; the controls stay solid.
+    private void ApplyFade()
+    {
+        var level = FadeSlider.Value / 100;
+        FadeOverlay.Opacity = _mini ? 0 : 1 - level;
+        VideoImage.Opacity = _mini ? level : 1;
+        Background = _mini ? Brushes.Transparent : new SolidColorBrush(Color.Parse("#0B0E14"));
+        VideoArea.Background = _mini ? Brushes.Transparent : Brushes.Black;
     }
 
     private void ToggleMini()
     {
         if (WindowState != WindowState.Normal) WindowState = WindowState.Normal;
         if (_mini) SetClickThrough(false);
+        _controlsOn = false;
         _mini = !_mini;
         if (_mini)
         {
@@ -94,7 +110,10 @@ public partial class MainWindow
             // Linux reports the title bar change late, so restore the size after it
             DispatcherTimer.RunOnce(RestoreNormalSize, TimeSpan.FromMilliseconds(300));
         }
-        ShowControls();
+        ShowInTaskbar = !_mini;   // the mini player stays out of the app switcher
+        SetMacAccessory(_mini);
+        ApplyFade();
+        ApplyControls();
         Settle();
     }
 
@@ -111,7 +130,7 @@ public partial class MainWindow
     {
         if (_mini) ToggleMini();
         WindowState = WindowState == WindowState.FullScreen ? WindowState.Normal : WindowState.FullScreen;
-        ShowControls();
+        ApplyControls();
     }
 
     // The mini player keeps the video's shape, so it has no black bars

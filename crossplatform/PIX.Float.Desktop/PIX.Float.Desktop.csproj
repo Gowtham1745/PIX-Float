@@ -15,6 +15,10 @@
     <PackageReference Include="LibVLCSharp" Version="3.10.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <AvaloniaResource Include="..\..\pix-float-logo.ico" Link="Assets\pix-float-logo.ico" />
+  </ItemGroup>
+
   <!-- Shared with the Windows app, unchanged -->
   <ItemGroup>
     <Compile Include="..\..\ResumeStore.cs" Link="Shared\ResumeStore.cs" />

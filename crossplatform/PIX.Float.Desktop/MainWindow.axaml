@@ -4,7 +4,7 @@
         Title="PIX Float" Width="960" Height="600" MinWidth="640" MinHeight="360" Background="#0B0E14">
   <DockPanel>
     <!-- Controls stay outside the video, so nothing depends on drawing over it -->
-    <StackPanel DockPanel.Dock="Bottom" Margin="12,6,12,10" Spacing="6">
+    <StackPanel x:Name="Controls" DockPanel.Dock="Bottom" Margin="12,6,12,10" Spacing="6">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <TextBlock x:Name="CurrentText" Text="00:00" VerticalAlignment="Center" />
         <Slider x:Name="Timeline" Grid.Column="1" Margin="10,0" Minimum="0" Maximum="1" ValueChanged="Timeline_Changed" />
@@ -25,6 +25,8 @@
         <ComboBox x:Name="SpeedBox" Margin="12,0,6,4" SelectionChanged="Speed_Changed" />
         <Button x:Name="SubtitleButton" Content="CC" Click="Subtitle_Click" Margin="0,0,6,4" />
         <ToggleButton x:Name="QueueButton" Content="Queue" IsCheckedChanged="Queue_Toggled" Margin="0,0,12,4" />
+        <Button Content="Mini (P)" Click="Mini_Click" Margin="0,0,6,4" />
+        <Button Content="Full (F)" Click="FullScreen_Click" Margin="0,0,12,4" />
         <CheckBox x:Name="TopmostBox" Content="Always on top" IsCheckedChanged="Topmost_Changed" />
       </WrapPanel>
       <TextBlock x:Name="StatusText" TextTrimming="CharacterEllipsis" />
@@ -49,6 +51,14 @@
               HorizontalAlignment="Center" VerticalAlignment="Bottom" IsVisible="False" IsHitTestVisible="False">
         <TextBlock x:Name="SubtitleText" Foreground="White" FontSize="18" TextWrapping="Wrap" TextAlignment="Center" />
       </Border>
+      <StackPanel x:Name="MiniBar" Orientation="Horizontal" Spacing="6" Margin="6" IsVisible="False"
+                  HorizontalAlignment="Right" VerticalAlignment="Top">
+        <Button Content="Play / Pause" Click="PlayPause_Click" />
+        <Button Content="Expand" Click="Mini_Click" />
+        <Button Content="X" Click="Close_Click" />
+      </StackPanel>
+      <Border Width="18" Height="18" Background="#60FFFFFF" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+              Cursor="BottomRightCorner" PointerPressed="Grip_Pressed" IsVisible="{Binding #MiniBar.IsVisible}" />
     </Panel>
   </DockPanel>
 </Window>

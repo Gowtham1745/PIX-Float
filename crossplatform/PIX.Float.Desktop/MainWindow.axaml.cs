@@ -46,8 +46,14 @@ public partial class MainWindow : Window
         AddHandler(DragDrop.DropEvent, OnDrop);
         VideoArea.PointerPressed += (_, e) =>
         {
-            if (e.GetCurrentPoint(VideoArea).Properties.IsLeftButtonPressed) TogglePlayPause();
+            // Buttons and the resize grip handle their own clicks
+            if (e.Source != VideoArea && e.Source != VideoImage && e.Source != FadeOverlay) return;
+            if (!e.GetCurrentPoint(VideoArea).Properties.IsLeftButtonPressed) return;
+            if (_mini) BeginMoveDrag(e);
+            else TogglePlayPause();
         };
+
+        SetupWindowFeatures();
 
         _timer.Tick += (_, _) => Tick();
         Opened += (_, _) =>
@@ -97,7 +103,12 @@ public partial class MainWindow : Window
         _settings.Volume = VolumeSlider.Value;
         _settings.Fade = FadeSlider.Value;
         _settings.AlwaysOnTop = TopmostBox.IsChecked == true;
-        if (WindowState == WindowState.Normal)
+        if (_mini)
+        {
+            _settings.Width = _normalSize.Width;
+            _settings.Height = _normalSize.Height;
+        }
+        else if (WindowState == WindowState.Normal)
         {
             _settings.Width = ClientSize.Width;
             _settings.Height = ClientSize.Height;
@@ -259,6 +270,8 @@ public partial class MainWindow : Window
     {
         if (e.Source is ListBox or ListBoxItem or ComboBox or ComboBoxItem) return;
         var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
+
+        if (OnWindowKey(e.Key, ctrl, e.KeyModifiers.HasFlag(KeyModifiers.Alt))) { e.Handled = true; return; }
 
         if (ctrl && e.Key == Key.O) Open_Click(this, new RoutedEventArgs());
         else if (e.Key == Key.Space) TogglePlayPause();

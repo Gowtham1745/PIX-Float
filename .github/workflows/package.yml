@@ -1,0 +1,116 @@
+name: Installers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [cross-platform]
+
+permissions:
+  contents: read
+
+env:
+  VERSION: 0.4.0
+  APP: crossplatform/PIX.Float.Desktop/PIX.Float.Desktop.csproj
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, rid: linux-x64, name: linux-deb }
+          - { os: macos-latest, rid: osx-arm64, name: mac-apple-silicon }
+          - { os: macos-15-intel, rid: osx-x64, name: mac-intel }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish
+        run: dotnet publish "$APP" -c Release -r ${{ matrix.rid }} --self-contained -o publish
+
+      - name: Make the .deb and install it
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          mkdir -p pkg/DEBIAN pkg/opt/pix-float pkg/usr/share/applications pkg/usr/share/pixmaps dist
+          cp -r publish/. pkg/opt/pix-float/
+          cp pix-float-logo.png pkg/usr/share/pixmaps/pix-float.png
+          cat > pkg/DEBIAN/control <<EOF
+          Package: pix-float
+          Version: $VERSION
+          Architecture: amd64
+          Maintainer: Gowtham A <gowtham1745@users.noreply.github.com>
+          Depends: libvlc-dev, vlc-plugin-base, libx11-6, libxext6, libxtst6, libxt6, libxinerama1, libxkbcommon-x11-0, libice6, libsm6, libfontconfig1
+          Description: PIX Float floating video player
+          EOF
+          cat > pkg/usr/share/applications/pix-float.desktop <<EOF
+          [Desktop Entry]
+          Type=Application
+          Name=PIX Float
+          Exec=/opt/pix-float/PIX.Float.Desktop %F
+          Icon=pix-float
+          Categories=AudioVideo;Player;
+          MimeType=video/mp4;video/x-matroska;video/webm;
+          EOF
+          chmod 755 pkg/opt/pix-float/PIX.Float.Desktop
+          dpkg-deb --build --root-owner-group pkg dist/pix-float_${VERSION}_amd64.deb
+          sudo apt-get install -y ./dist/pix-float_${VERSION}_amd64.deb ffmpeg xvfb openbox
+
+      - name: Make the .dmg
+        if: runner.os == 'macOS'
+        run: |
+          brew install ffmpeg
+          app="dmg/PIX Float.app/Contents"
+          mkdir -p "$app/MacOS" "$app/Resources" dist
+          cp -R publish/. "$app/MacOS/"
+          sips -z 512 512 pix-float-logo.png --out icon.png
+          sips -s format icns icon.png --out "$app/Resources/icon.icns"
+          cat > "$app/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>PIX Float</string>
+            <key>CFBundleIdentifier</key><string>com.gowtham.pixfloat</string>
+            <key>CFBundleExecutable</key><string>PIX.Float.Desktop</string>
+            <key>CFBundleIconFile</key><string>icon</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>$VERSION</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          EOF
+          # Ad-hoc signature only: not notarised
+          codesign --force --deep -s - "dmg/PIX Float.app"
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "PIX Float" -srcfolder dmg -format UDZO dist/PIX-Float-$VERSION-${{ matrix.rid }}.dmg
+
+      - name: Test the packaged app
+        run: |
+          ffmpeg -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=440 -t 60 -pix_fmt yuv420p one.mp4
+          ffmpeg -i one.mp4 -c copy two.mkv
+          printf '1\n00:00:00,000 --> 00:01:00,000\nPIX Float subtitle test\n' > one.srt
+          cat > run.sh <<'SH'
+          if [ "$(uname)" = Linux ]; then
+            openbox & sleep 2; bin=/opt/pix-float/PIX.Float.Desktop
+          else
+            bin="$PWD/dmg/PIX Float.app/Contents/MacOS/PIX.Float.Desktop"
+          fi
+          PIXFLOAT_TEST="$PWD/result.txt" "$bin" "$PWD/one.mp4" "$PWD/two.mkv" > app.log 2>&1 &
+          app=$!
+          for i in $(seq 1 90); do
+            grep -q DONE result.txt 2>/dev/null && break
+            kill -0 $app 2>/dev/null || break
+            sleep 1
+          done
+          kill $app 2>/dev/null || true
+          cat result.txt app.log
+          grep -q DONE result.txt && ! grep -q FAIL result.txt
+          SH
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a bash run.sh; else bash run.sh; fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: dist

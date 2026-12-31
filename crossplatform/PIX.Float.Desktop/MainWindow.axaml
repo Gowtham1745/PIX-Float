@@ -1,6 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vlc="clr-namespace:LibVLCSharp.Avalonia;assembly=LibVLCSharp.Avalonia"
         x:Class="PIX.Float.Desktop.MainWindow"
         Title="PIX Float" Width="960" Height="600" MinWidth="640" MinHeight="360" Background="#0B0E14">
   <DockPanel>
@@ -42,15 +41,14 @@
       <ListBox x:Name="QueueList" DoubleTapped="Queue_DoubleTapped" />
     </DockPanel>
 
-    <vlc:VideoView x:Name="Video">
-      <!-- Content placed inside VideoView is drawn above the video -->
-      <Grid x:Name="Overlay" Background="Transparent">
-        <Border x:Name="FadeOverlay" Background="Black" Opacity="0" IsHitTestVisible="False" />
-        <Border x:Name="SubtitleBorder" Background="#B4000000" CornerRadius="6" Padding="12,5" Margin="24"
-                HorizontalAlignment="Center" VerticalAlignment="Bottom" IsVisible="False" IsHitTestVisible="False">
-          <TextBlock x:Name="SubtitleText" Foreground="White" FontSize="18" TextWrapping="Wrap" TextAlignment="Center" />
-        </Border>
-      </Grid>
-    </vlc:VideoView>
+    <!-- Video, fade and subtitles are ordinary layers, drawn in this order -->
+    <Panel x:Name="VideoArea" Background="Black">
+      <Image x:Name="VideoImage" Stretch="Uniform" />
+      <Border x:Name="FadeOverlay" Background="Black" Opacity="0" IsHitTestVisible="False" />
+      <Border x:Name="SubtitleBorder" Background="#B4000000" CornerRadius="6" Padding="12,5" Margin="24"
+              HorizontalAlignment="Center" VerticalAlignment="Bottom" IsVisible="False" IsHitTestVisible="False">
+        <TextBlock x:Name="SubtitleText" Foreground="White" FontSize="18" TextWrapping="Wrap" TextAlignment="Center" />
+      </Border>
+    </Panel>
   </DockPanel>
 </Window>

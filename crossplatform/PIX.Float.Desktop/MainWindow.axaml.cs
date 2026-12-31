@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private LibVLC? _libVlc;
     private MediaPlayer? _player;
+    private VideoSurface? _surface;
     private string? _path;
     private List<SubtitleCue> _subtitles = new();
     private bool _subtitlesVisible = true;
@@ -40,35 +41,22 @@ public partial class MainWindow : Window
         Timeline.AddHandler(PointerReleasedEvent, (_, _) => _seeking = false, RoutingStrategies.Tunnel, true);
         Timeline.AddHandler(PointerCaptureLostEvent, (_, _) => _seeking = false, RoutingStrategies.Direct | RoutingStrategies.Bubble, true);
 
-        HookInput(this);
-        // The overlay lives in its own window, so it needs the same input handling
-        Overlay.AttachedToVisualTree += (_, _) =>
+        AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DropEvent, OnDrop);
+        VideoArea.PointerPressed += (_, e) =>
         {
-            if (TopLevel.GetTopLevel(Overlay) is { } top && top != this) HookInput(top);
-        };
-        Overlay.PointerPressed += (_, e) =>
-        {
-            if (e.GetCurrentPoint(Overlay).Properties.IsLeftButtonPressed) TogglePlayPause();
+            if (e.GetCurrentPoint(VideoArea).Properties.IsLeftButtonPressed) TogglePlayPause();
         };
 
         _timer.Tick += (_, _) => Tick();
         Opened += (_, _) =>
         {
             StartEngine();
-            // Run after the video view has its native window
-            Dispatcher.UIThread.Post(OpenFromCommandLine, DispatcherPriority.Background);
+            OpenFromCommandLine();
         };
         Closing += (_, _) => SaveState();
         Closed += (_, _) => StopEngine();
-    }
-
-    private void HookInput(TopLevel top)
-    {
-        top.RemoveHandler(KeyDownEvent, OnShortcut);
-        top.AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
-        DragDrop.SetAllowDrop(top, true);
-        top.RemoveHandler(DragDrop.DropEvent, OnDrop);
-        top.AddHandler(DragDrop.DropEvent, OnDrop);
     }
 
     private void StartEngine()
@@ -76,12 +64,14 @@ public partial class MainWindow : Window
         try
         {
             Core.Initialize();
-            _libVlc = new LibVLC();
+            // Subtitles are drawn by PIX Float, so VLC must not load the .srt itself
+            _libVlc = new LibVLC("--no-sub-autodetect-file");
             _player = new MediaPlayer(_libVlc);
             // VLC raises events on its own thread
             _player.EncounteredError += (_, _) => Dispatcher.UIThread.Post(() => StatusText.Text = "Cannot play this file.");
             _player.EndReached += (_, _) => Dispatcher.UIThread.Post(OnEnded);
-            Video.MediaPlayer = _player;
+            _surface = new VideoSurface(VideoImage);
+            _surface.Attach(_player);
             _timer.Start();
         }
         catch (Exception ex)
@@ -94,8 +84,8 @@ public partial class MainWindow : Window
     {
         _timer.Stop();
         _player?.Stop();
-        Video.MediaPlayer = null;
         _player?.Dispose();
+        _surface?.Dispose();
         _libVlc?.Dispose();
         _player = null;
         _libVlc = null;
@@ -195,6 +185,7 @@ public partial class MainWindow : Window
         if (_player == null) return;
         SaveResume();
         _player.Stop();
+        _surface?.Clear();
         _updatingTimeline = true;
         Timeline.Value = 0;
         _updatingTimeline = false;

@@ -28,6 +28,7 @@ public partial class MainWindow
                 OpenFiles(files);
                 await Wait(5);
                 Check("video plays", _player.IsPlaying && _player.Time > 1000);
+                Check("picture drawn", _surface is { Frames: > 50, HasColour: true });
                 Check("duration", _player.Length is > 55000 and < 65000);
                 Seek(30);
                 await Wait(2);
@@ -47,7 +48,7 @@ public partial class MainWindow
                 Move(-1);
                 await Wait(4);
                 Check("resume position", _player.Time > 25000);
-                FadeSlider.Value = 70;
+                FadeSlider.Value = 40;   // clearly visible in the screenshot
                 await Wait(1);
             }
         }

@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
@@ -33,7 +32,6 @@ public partial class YouTubeView : UserControl
     private List<Video> _history = new();
     private Task<bool>? _ready;
     private CoreWebView2Environment? _environment;
-    private readonly DispatcherTimer _watchTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly DispatcherTimer _loadTimer = new() { Interval = TimeSpan.FromSeconds(15) };
     private bool _framed, _error, _pageBroken, _pressed, _wasTopmost;
     private Point _pressPoint;
@@ -45,16 +43,12 @@ public partial class YouTubeView : UserControl
     private double _lastPos, _lastDur;
     private DateTime _lastResumeSave = DateTime.MinValue;
     private Rect _before;
-    private bool _playing, _clean;
+    private bool _clean;         // video only: no title bar, frame or control bar
+    private bool _controlsOn;    // switched with the corner button
     private bool _browsing = true;
-    private Point _lastCursor;
-    private DateTime _lastActive = DateTime.Now;
 
     /// <summary>Tells the main window to hide or show its top bar and footer.</summary>
     public Action<bool>? CleanChanged;
-
-    [StructLayout(LayoutKind.Sequential)] private struct CursorPoint { public int X, Y; }
-    [DllImport("user32.dll")] private static extern bool GetCursorPos(out CursorPoint point);
 
     private const string Page = """
 <!DOCTYPE html><html><head><meta name="referrer" content="strict-origin-when-cross-origin">
@@ -82,58 +76,40 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         catch { /* first run or damaged file */ }
         Loaded += (_, _) => { if (_browsing) ShowHome(false); };
 
-        _watchTimer.Tick += (_, _) => Watch();
-        _watchTimer.Start();
         _loadTimer.Tick += (_, _) =>
         {
             if (_quickHidden) { _loadTimer.Stop(); return; }
             ShowError("The video did not start. Check your internet or try another link.");
         };
         SizeChanged += (_, _) => Arrange();
+        IsVisibleChanged += (_, _) => { if (IsVisible) Refresh(); };   // reopened from the local player
     }
 
-    // Video only: everything else hides while playing, and returns when the mouse moves over the window
-    private void Watch()
+    // Video only unless the controls are switched on (or an error must be read). The mouse has no say.
+    private void Refresh()
     {
-        if (!IsVisible || PresentationSource.FromVisual(this) == null || Main.WindowState == WindowState.Minimized) return;
-
-        GetCursorPos(out var c);
-        var p = Main.PointFromScreen(new Point(c.X, c.Y));
-        var inside = p.X >= 0 && p.Y >= 0 && p.X <= Main.ActualWidth && p.Y <= Main.ActualHeight;
-        if (inside && (p != _lastCursor || Mouse.LeftButton == MouseButtonState.Pressed)) _lastActive = DateTime.Now;
-        _lastCursor = p;
-
-        var clean = _playing && !_browsing
-                    && !(inside && DateTime.Now - _lastActive < TimeSpan.FromSeconds(3));
-        if (clean == _clean) return;
-
-        _clean = clean;
-        UpdateFrame();
-        UpdateCursor();
+        var clean = !_browsing && !_controlsOn && !_error;
+        if (clean != _clean)
+        {
+            _clean = clean;
+            UpdateFrame();
+        }
         Arrange();
     }
 
-    // Title bar and frame are hidden while playing idle, and always in mini mode
+    private void ControlsToggle_Click(object s, RoutedEventArgs e)
+    {
+        _controlsOn = ControlsToggle.IsChecked == true;
+        Refresh();
+    }
+
+    // Title bar and frame are hidden with the controls, and always in mini mode
     private void UpdateFrame()
     {
         var framed = _clean || _mini;
         if (framed == _framed) return;
         _framed = framed;
         CleanChanged?.Invoke(framed);
-    }
-
-    private void UpdateCursor()
-    {
-        if (_clean)
-        {
-            Main.Cursor = Cursors.None;
-            Main.ForceCursor = true;
-        }
-        else
-        {
-            Main.ClearValue(CursorProperty);
-            Main.ClearValue(ForceCursorProperty);
-        }
     }
 
     // Decides what is visible for the current window size
@@ -149,7 +125,10 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         Volume.Visibility = Show(!small);
         AutoPlay.Visibility = Show(!_mini);   // keeps the mini control bar short
         SpeedBox.Visibility = Show(!_mini);
-        PinButton.Visibility = CloseButton.Visibility = Surface.Visibility = Show(_mini);
+        PinButton.Visibility = CloseButton.Visibility = Show(_mini);
+        // With controls on, desktop-size clicks reach YouTube (needed for "Skip ad")
+        Surface.Visibility = Show(!_browsing && (_mini || !_controlsOn));
+        CornerArea.Visibility = Show(!_browsing);
         FullButton.Visibility = Show(!_mini);
 
         // In mini mode the control bar lies over the video so the window stays tight around it
@@ -222,7 +201,7 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         Status.Text = "Loading...";
         _loadTimer.Stop();
         _loadTimer.Start();
-        Arrange();
+        Refresh();
         Keyboard.ClearFocus();
         if (!await (_ready ??= StartAsync()))
         {
@@ -246,10 +225,9 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         _loadTimer.Stop();
         _error = true;
         _errorAt = DateTime.Now;
-        _playing = false;
         Status.Text = message;
         if (_browsing) Message.Text = message;
-        Arrange();
+        Refresh();
     }
 
     private void Failed(CoreWebView2ProcessFailedKind kind)
@@ -273,7 +251,6 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
     public void Shutdown()
     {
         SaveYouTubeResume();
-        _watchTimer.Stop();
         _loadTimer.Stop();
         Web.Dispose();
     }
@@ -312,19 +289,17 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         if (_quickHidden)
         {
             _loadTimer.Stop();
-            _playing = false;
             PlayButton.Content = FindResource("Icon.Play");
             if (state is 1 or 3) _ = Run("player?.pauseVideo();player?.mute()");
             if (state == 0 && id != _endedId) _endedId = id;   // do not trigger autoplay when shown again
             return;
         }
-        _playing = state == 1 || (state == 3 && _playing);   // 1 = playing, 3 = buffering
         PlayButton.Content = FindResource(state == 1 ? "Icon.Pause" : "Icon.Play");
         if (state == 1)
         {
             _loadTimer.Stop();
             // Keep an error readable for a few seconds, even if the previous video is still playing
-            if (_error && DateTime.Now - _errorAt > TimeSpan.FromSeconds(6)) { _error = false; Arrange(); }
+            if (_error && DateTime.Now - _errorAt > TimeSpan.FromSeconds(6)) { _error = false; Refresh(); }
         }
         // state 0 = ended. A pasted playlist advances by itself.
         if (state == 1 && id != "" && id != _speedAppliedId)
@@ -451,6 +426,7 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
 
     private void Surface_Down(object s, MouseButtonEventArgs e)
     {
+        if (!_mini) return;   // a click on the video does nothing
         _pressed = true;
         _pressPoint = e.GetPosition(this);
         Surface.CaptureMouse();
@@ -469,10 +445,8 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
 
     private void Surface_Up(object s, MouseButtonEventArgs e)
     {
-        var click = _pressed;
         _pressed = false;
         Surface.ReleaseMouseCapture();
-        if (click) Toggle_Click(s, e);
     }
 
     public bool ExitFullScreenIfActive()
@@ -495,7 +469,6 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         _quickHidden = true;
         _muteBeforeQuickHide = _muted;
         _loadTimer.Stop();
-        _playing = false;
         PlayButton.Content = FindResource("Icon.Play");
         try { await Run("player?.pauseVideo();player?.mute()"); }
         catch { /* window may be closing */ }
@@ -514,10 +487,10 @@ s.onerror=()=>send({error:'Cannot reach YouTube. Check your internet.',reload:tr
         SaveYouTubeResume();
         if (_mini) Mini_Click(this, new RoutedEventArgs());
         if (_full) Full_Click(this, new RoutedEventArgs());
-        _playing = _clean = false;
+        _clean = _controlsOn = false;
+        ControlsToggle.IsChecked = false;
         _loadTimer.Stop();
         UpdateFrame();
-        UpdateCursor();
         Arrange();
         Visibility = Visibility.Collapsed;
         SetOpacity(1);

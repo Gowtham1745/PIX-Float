@@ -34,10 +34,10 @@
   <Grid>
    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <Grid x:Name="VideoHost"><wv:WebView2CompositionControl x:Name="Web"/></Grid>
-   <!-- Mini mode only: drag to move, short click to play or pause -->
+   <!-- Blocks mouse input to the video; in mini mode also drag to move -->
    <Border x:Name="Surface" Background="Transparent" Visibility="Collapsed" MouseLeftButtonDown="Surface_Down" MouseMove="Surface_Move" MouseLeftButtonUp="Surface_Up"/>
    <Border x:Name="BarBack" Grid.Row="1" VerticalAlignment="Bottom">
-    <StackPanel x:Name="Bar" Margin="8,4">
+    <StackPanel x:Name="Bar" Margin="44,4,8,4">
      <DockPanel x:Name="TimelineRow"><TextBlock x:Name="Now" Text="0:00" DockPanel.Dock="Left" VerticalAlignment="Center"/><TextBlock x:Name="Total" Text="0:00" DockPanel.Dock="Right" VerticalAlignment="Center"/>
       <Slider x:Name="Timeline" Style="{StaticResource TimelineSlider}" Margin="8,0" IsMoveToPointEnabled="True" Focusable="False" ValueChanged="Seek_Changed"/></DockPanel>
      <WrapPanel>
@@ -105,6 +105,11 @@
     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
    </ItemsControl>
   </ScrollViewer>
+ </Grid>
+
+ <!-- Controls on/off (bottom left). Keep last so it stays on top -->
+ <Grid x:Name="CornerArea" Style="{StaticResource CornerArea}" Visibility="Collapsed">
+  <ToggleButton x:Name="ControlsToggle" Style="{StaticResource CornerToggle}" ToolTip="Show / hide controls" Click="ControlsToggle_Click"/>
  </Grid>
  </Grid>
 </UserControl>

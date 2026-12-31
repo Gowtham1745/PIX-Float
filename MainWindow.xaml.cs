@@ -42,8 +42,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private bool _isAspectRatioLocked;
     private bool _isResizing; // prevents re-entrancy in SizeChanged
 
-    // Auto-hide timer for playback controls
-    private readonly DispatcherTimer _autoHideTimer;
     // Timer to update timeline position as video plays
     private readonly DispatcherTimer _positionUpdateTimer;
 
@@ -64,8 +62,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private bool _isLoading;
     private Storyboard? _spinnerStoryboard;
 
-    // Floating mode chrome auto-hide
-    private readonly DispatcherTimer _floatingHideTimer;
+    // Playback controls stay hidden until switched on with the corner button
+    private bool _controlsOn;
+
+    // Floating mode drag-to-move
     private bool _floatingDragStarted;
     private bool _floatingDidDrag;
     private Point _floatingDragStartPoint;
@@ -76,13 +76,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         InitializeComponent();
         DataContext = this;
-
-        // Auto-hide timer: hides controls after 3 seconds of no mouse movement
-        _autoHideTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromSeconds(3)
-        };
-        _autoHideTimer.Tick += AutoHideTimer_Tick;
 
         // Position update timer: updates timeline as video plays (every 200ms)
         _positionUpdateTimer = new DispatcherTimer
@@ -105,13 +98,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             }
             WindowGlass.RemoveSystemButtons(this);
         };
-
-        // Floating mode chrome auto-hide timer (~2.5s idle)
-        _floatingHideTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(2500)
-        };
-        _floatingHideTimer.Tick += FloatingHideTimer_Tick;
 
         // Must come after every timer is created, because it stops them
         ShowEmptyState();
@@ -290,25 +276,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (IsFloatingMode)
         {
-            _autoHideTimer.Stop();   // the desktop timer must not hide mini player buttons
             ApplyFloatingSize();
             ApplyFloatingLayout();
-            ShowFloatingChrome();
         }
         else
         {
             Width = _desktopWidth;
             Height = _desktopHeight;
             ApplyDesktopLayout();
-
-            // Put the mini player buttons away and bring back the normal controls
-            _floatingHideTimer.Stop();
-            FloatingTopBar.Visibility = Visibility.Collapsed;
-            FloatingTopBar.IsHitTestVisible = false;
-            ControlBar.IsHitTestVisible = true;
-            Cursor = Cursors.Arrow;
-            ShowControls();
         }
+
+        ApplyControlsState();
 
         // Reapply fade opacity for the new layout
         if (VideoPlayer.Source != null)
@@ -494,12 +472,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ControlBar.Visibility = Visibility.Collapsed;
         CenterPlayOverlay.Visibility = Visibility.Collapsed;
         FloatingTopBar.Visibility = Visibility.Collapsed;
-        FloatingTopBar.IsHitTestVisible = false;
-        _autoHideTimer.Stop();
-        _floatingHideTimer.Stop();
         _positionUpdateTimer.Stop();
         _isPlaying = false;
-        Cursor = Cursors.Arrow;
         ModeToggle.IsEnabled = false;
     }
 
@@ -510,15 +484,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         PlayerPanel.Visibility = Visibility.Visible;
         VideoPlayer.Visibility = Visibility.Visible;
         ErrorText.Visibility = Visibility.Collapsed;
-        CenterPlayOverlay.Visibility = Visibility.Collapsed;
-        if (IsFloatingMode)
-        {
-            ShowFloatingChrome();
-        }
-        else
-        {
-            ShowControls();
-        }
         _positionUpdateTimer.Start();
         UpdatePlayPauseButton();
     }
@@ -604,6 +569,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ClearSubtitles();
         DisableClickThrough();
         ExitFullScreen();
+
+        // The next video starts distraction-free again
+        _controlsOn = false;
+        ControlsToggle.IsChecked = false;
 
         // The mini player has no welcome screen, so go back to the normal window
         if (IsFloatingMode)
@@ -728,14 +697,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         UpdatePlayPauseButton();
-        if (IsFloatingMode)
-        {
-            ShowFloatingChrome();
-        }
-        else
-        {
-            ShowControls();
-        }
     }
 
     private void Stop_Click(object sender, RoutedEventArgs e)
@@ -754,14 +715,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SetTimeline(0);
         _isPlaying = false;
         UpdatePlayPauseButton();
-        if (IsFloatingMode)
-        {
-            ShowFloatingChrome();
-        }
-        else
-        {
-            ShowControls();
-        }
     }
 
     private void VideoPlayer_MediaFailed(object sender, ExceptionRoutedEventArgs e)
@@ -789,14 +742,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         VideoPlayer.Position = TimeSpan.FromSeconds(e.NewValue);
         CurrentTimeText.Text = FormatTime(e.NewValue);
-        if (IsFloatingMode)
-        {
-            ShowFloatingChrome();
-        }
-        else
-        {
-            ShowControls();
-        }
     }
 
     // ---- Volume / Mute ----
@@ -992,171 +937,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
     }
 
-    // ---- Auto-hide controls ----
+    // ---- Controls on / off ----
 
-    private void VideoContainer_MouseEnter(object sender, MouseEventArgs e)
+    private void ControlsToggle_Click(object sender, RoutedEventArgs e)
     {
-        if (IsFloatingMode)
-        {
-            ShowFloatingChrome();
-        }
-        else
-        {
-            ShowControls();
-        }
+        _controlsOn = ControlsToggle.IsChecked == true;
+        ApplyControlsState();
     }
 
-    private void VideoContainer_MouseLeave(object sender, MouseEventArgs e)
+    // The only place that shows or hides playback controls. Mouse movement never calls it.
+    private void ApplyControlsState()
     {
-        if (IsFloatingMode)
-        {
-            _floatingHideTimer.Start();
-        }
-        else
-        {
-            _autoHideTimer.Start();
-        }
-    }
-
-    private void VideoContainer_MouseMove(object sender, MouseEventArgs e)
-    {
-        if (IsFloatingMode)
-        {
-            ShowFloatingChrome();
-        }
-        else
-        {
-            ShowControls();
-        }
-    }
-
-    private void VideoContainer_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        // Toggle play/pause when clicking the video area, but not the control bar
-        // In floating mode, drag-to-move takes precedence (handled in PreviewMouseLeftButtonDown)
-        if (!ControlBar.IsMouseOver && !_floatingDidDrag)
-        {
-            PlayPause_Click(sender, e);
-        }
-    }
-
-    private void ShowControls()
-    {
-        if (IsFloatingMode) return;
-
-        // Remove the fade animation, otherwise it keeps holding Opacity at 0
-        ControlBar.BeginAnimation(OpacityProperty, null);
-        ControlBar.Opacity = 1;
-        ControlBar.Visibility = Visibility.Visible;
-        _autoHideTimer.Stop();
-        _autoHideTimer.Start();
-    }
-
-    private void HideControls()
-    {
-        if (IsFloatingMode) return;
-
-        // Keep controls visible while paused or while the mouse is on them
-        if (!IsLoaded || VideoPlayer.Source == null || !_isPlaying || ControlBar.IsMouseOver) return;
-
-        var fadeOut = new DoubleAnimation
-        {
-            From = 1,
-            To = 0,
-            Duration = TimeSpan.FromSeconds(0.3)
-        };
-        fadeOut.Completed += (s, _) =>
-        {
-            if (ControlBar.Opacity == 0)
-            {
-                ControlBar.Visibility = Visibility.Collapsed;
-            }
-        };
-        ControlBar.BeginAnimation(OpacityProperty, fadeOut);
-    }
-
-    private void AutoHideTimer_Tick(object? sender, EventArgs e)
-    {
-        if (IsFloatingMode)
-        {
-            HideFloatingChrome();
-        }
-        else
-        {
-            HideControls();
-        }
-        if (!ControlBar.IsMouseOver) _autoHideTimer.Stop();
-    }
-
-    // ---- Floating mode chrome auto-hide ----
-
-    private void ShowFloatingChrome()
-    {
-        if (!IsFloatingMode) return;
-
-        _floatingHideTimer.Stop();
-
-        // Fade in FloatingTopBar and ControlBar
-        FloatingTopBar.BeginAnimation(OpacityProperty, null);
-        FloatingTopBar.Opacity = 1;
-        FloatingTopBar.Visibility = Visibility.Visible;
-        FloatingTopBar.IsHitTestVisible = true;
-
-        ControlBar.BeginAnimation(OpacityProperty, null);
-        ControlBar.Opacity = 1;
-        ControlBar.Visibility = Visibility.Visible;
-        ControlBar.IsHitTestVisible = true;
-
-        // Center play overlay follows existing paused logic
-        if (!_isPlaying)
-        {
-            CenterPlayOverlay.Visibility = Visibility.Visible;
-        }
-
-        Cursor = Cursors.Arrow;
-
-        // Start hide timer
-        _floatingHideTimer.Start();
-    }
-
-    private void HideFloatingChrome()
-    {
-        // Keep the buttons on screen while paused
-        if (!IsFloatingMode || !_isPlaying) return;
-
-        FloatingTopBar.BeginAnimation(OpacityProperty, null);
-        ControlBar.BeginAnimation(OpacityProperty, null);
-
-        var fadeOut = new DoubleAnimation
-        {
-            From = 1,
-            To = 0,
-            Duration = TimeSpan.FromMilliseconds(200)
-        };
-        fadeOut.Completed += (s, _) =>
-        {
-            if (FloatingTopBar.Opacity == 0)
-            {
-                FloatingTopBar.Visibility = Visibility.Collapsed;
-                FloatingTopBar.IsHitTestVisible = false;
-            }
-            if (ControlBar.Opacity == 0)
-            {
-                ControlBar.Visibility = Visibility.Collapsed;
-                ControlBar.IsHitTestVisible = false;
-            }
-            CenterPlayOverlay.Visibility = Visibility.Collapsed;
-        };
-        FloatingTopBar.BeginAnimation(OpacityProperty, fadeOut);
-        ControlBar.BeginAnimation(OpacityProperty, fadeOut);
-
-        Cursor = Cursors.None;
-    }
-
-    private void FloatingHideTimer_Tick(object? sender, EventArgs e)
-    {
-        _floatingHideTimer.Stop();
-        HideFloatingChrome();
+        ControlBar.Visibility = _controlsOn ? Visibility.Visible : Visibility.Collapsed;
+        FloatingTopBar.Visibility = _controlsOn && IsFloatingMode ? Visibility.Visible : Visibility.Collapsed;
+        CenterPlayOverlay.Visibility = _controlsOn && !_isPlaying && VideoPlayer.Source != null
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // ---- Floating mode drag-to-move ----
@@ -1201,34 +996,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 // Window can't be dragged (e.g. maximized) - ignore
             }
         }
-
-        // Reset hide timer on move over video
-        if (IsFloatingMode)
-        {
-            _floatingHideTimer.Stop();
-            _floatingHideTimer.Start();
-        }
     }
 
     private void VideoContainer_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (!IsFloatingMode) return;
 
-        // If we dragged, suppress the play/pause toggle
-        if (_floatingDidDrag)
-        {
-            _floatingDidDrag = false;
-            _floatingDragStarted = false;
-            e.Handled = true;
-            return;
-        }
-
-        // A click without dragging toggles play/pause (the press was marked handled above)
-        if (_floatingDragStarted && !ControlBar.IsMouseOver && !FloatingTopBar.IsMouseOver)
-        {
-            PlayPause_Click(sender, e);
-        }
-
+        // A click on the video does nothing; only forget the drag
         _floatingDragStarted = false;
         _floatingDidDrag = false;
     }
@@ -1251,7 +1025,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             _isPlaying = false;
             PlayPauseButton.Content = FindResource("Icon.Play");
-            CenterPlayOverlay.Visibility = Visibility.Visible;
+            ApplyControlsState();
         }
     }
 
@@ -1274,13 +1048,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (_isPlaying)
         {
             PlayPauseButton.Content = FindResource("Icon.Pause");
-            CenterPlayOverlay.Visibility = Visibility.Collapsed;
         }
         else
         {
             PlayPauseButton.Content = FindResource("Icon.Play");
-            CenterPlayOverlay.Visibility = Visibility.Visible;
         }
+
+        ApplyControlsState();
     }
 
     private void SaveLocalResumePosition()

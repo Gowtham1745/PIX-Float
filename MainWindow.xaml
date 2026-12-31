@@ -368,10 +368,6 @@
                     <Grid x:Name="VideoContainer"
                           Background="Transparent"
                           ClipToBounds="True"
-                          MouseEnter="VideoContainer_MouseEnter"
-                          MouseLeave="VideoContainer_MouseLeave"
-                          MouseMove="VideoContainer_MouseMove"
-                          MouseLeftButtonDown="VideoContainer_MouseLeftButtonDown"
                           PreviewMouseLeftButtonDown="VideoContainer_PreviewMouseLeftButtonDown"
                           PreviewMouseMove="VideoContainer_PreviewMouseMove"
                           PreviewMouseLeftButtonUp="VideoContainer_PreviewMouseLeftButtonUp">
@@ -395,7 +391,7 @@
                                    Stretch="Fill"
                                    IsHitTestVisible="False"/>
 
-                        <!-- Center play overlay (shown when paused, no video loaded, or controls hidden) -->
+                        <!-- Center play overlay (shown when paused and controls are on) -->
                         <Border x:Name="CenterPlayOverlay"
                                 Background="#4A000000"
                                 CornerRadius="{StaticResource Radius.Medium}"
@@ -434,11 +430,11 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Bottom control bar (auto-hides) -->
+                        <!-- Bottom control bar (hidden until switched on with the corner button) -->
                         <Border x:Name="ControlBar"
                                 VerticalAlignment="Bottom"
-                                Padding="12,32,12,8"
-                                Opacity="1">
+                                Padding="12,32,12,44"
+                                Visibility="Collapsed">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                     <GradientStop Color="#00000000" Offset="0"/>
@@ -505,15 +501,13 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Mini player buttons (top right, shown on hover) -->
+                        <!-- Mini player buttons (top right, shown with the controls) -->
                         <Border x:Name="FloatingTopBar"
                                 VerticalAlignment="Top"
                                 HorizontalAlignment="Right"
                                 Background="#B3000000"
                                 CornerRadius="18"
                                 Margin="8"
-                                Opacity="0"
-                                IsHitTestVisible="False"
                                 Visibility="Collapsed">
                             <StackPanel Orientation="Horizontal">
                                 <ToggleButton x:Name="FloatingPinButton" Content="{StaticResource Icon.Pin}"
@@ -531,6 +525,12 @@
                                                 ToolTip="Close" Style="{StaticResource CloseIconButton}"/>
                             </StackPanel>
                         </Border>
+
+                        <!-- Controls on/off (bottom left). Keep last so it stays on top -->
+                        <Grid Style="{StaticResource CornerArea}">
+                            <ToggleButton x:Name="ControlsToggle" Style="{StaticResource CornerToggle}"
+                                          ToolTip="Show / hide controls" Click="ControlsToggle_Click"/>
+                        </Grid>
 
                     </Grid>
                 </Border>

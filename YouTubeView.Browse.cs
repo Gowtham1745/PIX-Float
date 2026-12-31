@@ -261,11 +261,9 @@ public partial class YouTubeView
     {
         if (_mini) Mini_Click(this, new RoutedEventArgs());
         _browsing = true;
-        _playing = _clean = _error = false;
+        _error = false;
         _loadTimer.Stop();
-        UpdateFrame();
-        UpdateCursor();
-        Arrange();
+        Refresh();
         ApplyFade();
         if (_historyTab) ShowHistory(); else ShowHome(false);
         await Run("player?.pauseVideo()");
@@ -282,7 +280,7 @@ public partial class YouTubeView
     private async void Resume_Click(object s, RoutedEventArgs e)
     {
         _browsing = false;
-        Arrange();
+        Refresh();
         ApplyFade();
         await Run("player?.playVideo()");
     }

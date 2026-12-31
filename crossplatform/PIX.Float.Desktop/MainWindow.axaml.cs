@@ -15,7 +15,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Opened += (_, _) => StartEngine();
+        Opened += (_, _) =>
+        {
+            StartEngine();
+            // Run after the video view has its native window
+            Avalonia.Threading.Dispatcher.UIThread.Post(PlayFromCommandLine, Avalonia.Threading.DispatcherPriority.Background);
+        };
         Closed += (_, _) => StopEngine();
     }
 
@@ -51,7 +56,21 @@ public partial class MainWindow : Window
 
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Select media" });
         var path = files.Count > 0 ? files[0].TryGetLocalPath() : null;
-        if (path == null || _libVlc == null || _player == null) return;
+        if (path != null) Play(path);
+    }
+
+    // Used by the automated test: PIX.Float.Desktop <file>
+    private void PlayFromCommandLine()
+    {
+        var args = Environment.GetCommandLineArgs();
+        if (args.Length < 2 || !File.Exists(args[1])) return;
+        FadeSlider.Value = 70;   // makes the fade visible in the screenshot
+        Play(Path.GetFullPath(args[1]));
+    }
+
+    private void Play(string path)
+    {
+        if (_libVlc == null || _player == null) return;
 
         using var media = new Media(_libVlc, new Uri(path));
         StatusText.Text = "";

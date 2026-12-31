@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vlc="clr-namespace:LibVLCSharp.Avalonia;assembly=LibVLCSharp.Avalonia"
+        x:Class="PIX.Float.Desktop.MainWindow"
+        Title="PIX Float - playback test" Width="800" Height="500" Background="#0B0E14">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="12" Margin="12">
+      <Button Content="Open" Click="Open_Click" />
+      <Button Content="Play / Pause" Click="PlayPause_Click" />
+      <CheckBox x:Name="TopmostBox" Content="Always on top" IsCheckedChanged="Topmost_Changed" />
+      <TextBlock Text="Fade" VerticalAlignment="Center" />
+      <Slider x:Name="FadeSlider" Width="160" Minimum="10" Maximum="100" Value="100" ValueChanged="Fade_Changed" />
+      <TextBlock x:Name="StatusText" VerticalAlignment="Center" />
+    </StackPanel>
+
+    <vlc:VideoView x:Name="Video">
+      <!-- Content placed inside VideoView is drawn above the video -->
+      <Grid>
+        <Border x:Name="FadeOverlay" Background="Black" Opacity="0" IsHitTestVisible="False" />
+        <Border Background="#B4000000" CornerRadius="6" Padding="12,5" Margin="24"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom">
+          <TextBlock Text="Subtitle overlay test" Foreground="White" FontSize="18" />
+        </Border>
+      </Grid>
+    </vlc:VideoView>
+  </DockPanel>
+</Window>

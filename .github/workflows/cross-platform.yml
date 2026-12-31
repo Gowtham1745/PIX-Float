@@ -1,0 +1,36 @@
+name: Cross-platform build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [cross-platform]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-app:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Existing Windows app still builds
+        run: |
+          dotnet build PIX.Float.csproj -c Debug -warnaserror
+          dotnet build PIX.Float.csproj -c Release -warnaserror
+
+  desktop-app:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build (compile only, not a playback test)
+        run: dotnet build crossplatform/PIX.Float.Desktop/PIX.Float.Desktop.csproj -c Release

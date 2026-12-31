@@ -65,6 +65,7 @@ public partial class MainWindow
         ControlBar.IsVisible = !_mini && (_controlsOn || _path == null);
         MiniBar.IsVisible = _mini && _controlsOn;
         if (!ControlBar.IsVisible && !_mini) QueueButton.IsChecked = false;
+        ApplyFade();
         ApplyInput();
     }
 
@@ -76,14 +77,15 @@ public partial class MainWindow
 
     private void ControlsToggle_Click(object? sender, RoutedEventArgs e) => SetControls(ControlsToggle.IsChecked == true);
 
-    // Desktop mode dims the video. The mini player makes it see-through; the controls stay solid.
+    // With the controls off, or in the mini player, fading makes the video see-through
     private void ApplyFade()
     {
         var level = FadeSlider.Value / 100;
-        FadeOverlay.Opacity = _mini ? 0 : 1 - level;
-        VideoImage.Opacity = _mini ? level : 1;
-        Background = _mini ? Brushes.Transparent : new SolidColorBrush(Color.Parse("#0B0E14"));
-        VideoArea.Background = _mini ? Brushes.Transparent : Brushes.Black;
+        var clean = _mini || (!_controlsOn && _path != null);
+        FadeOverlay.Opacity = 0;
+        VideoImage.Opacity = level;
+        Background = clean ? Brushes.Transparent : new SolidColorBrush(Color.Parse("#0B0E14"));
+        VideoArea.Background = clean ? Brushes.Transparent : Brushes.Black;
     }
 
     private void ToggleMini()
@@ -112,7 +114,6 @@ public partial class MainWindow
         }
         ShowInTaskbar = !_mini;   // the mini player stays out of the app switcher
         SetMacAccessory(_mini);
-        ApplyFade();
         ApplyControls();
         Settle();
     }

@@ -1,6 +1,5 @@
 using System;
 using System.Windows;
-using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace PIX.Float;
@@ -11,7 +10,6 @@ public partial class MainWindow
 {
     private const double CornerHitSize = 48;   // the button (28) plus its margin (10) on each side
     private DispatcherTimer? _passTimer;
-    private Brush? _backgroundBeforeMini;
 
     protected override void OnActivated(EventArgs e)
     {

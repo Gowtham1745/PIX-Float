@@ -25,7 +25,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private double _desktopWidth = 1100;
     private double _desktopHeight = 700;
     private ResizeMode _savedResizeMode;
-    private Brush? _savedFrameBackground;
+    private Brush? _normalFrameBackground;
     private bool _isFullScreen;
     private WindowStyle _savedWindowStyle;
     private WindowState _savedWindowState;
@@ -76,6 +76,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         InitializeComponent();
         DataContext = this;
+        _normalFrameBackground = WindowFrame.Background;
 
         // Position update timer: updates timeline as video plays (every 200ms)
         _positionUpdateTimer = new DispatcherTimer
@@ -478,6 +479,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _positionUpdateTimer.Stop();
         _isPlaying = false;
         ModeToggle.IsEnabled = false;
+        UpdateLocalFrame();
     }
 
     private void ShowPlayerState()
@@ -614,20 +616,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (FadeOverlay == null) return;
 
-        // Desktop mode dims the video. The mini player makes it see-through; the controls stay solid.
-        if (IsFloatingMode)
-        {
-            _backgroundBeforeMini ??= WindowFrame.Background;
-            WindowFrame.Background = Brushes.Transparent;
-        }
-        else if (_backgroundBeforeMini != null)
-        {
-            WindowFrame.Background = _backgroundBeforeMini;
-            _backgroundBeforeMini = null;
-        }
-
-        FadeOverlay.Opacity = IsFloatingMode ? 0 : (100 - _fadePercent) / 100.0;
-        VideoPlayer.Opacity = IsFloatingMode ? _fadePercent / 100.0 : 1;
+        // Same as YouTube: the video itself becomes see-through, in every window mode
+        FadeOverlay.Opacity = 0;
+        VideoPlayer.Opacity = _fadePercent / 100.0;
         if (_subtitleBanner != null) _subtitleBanner.Opacity = VideoPlayer.Opacity;
     }
 
@@ -837,8 +828,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _savedResizeMode = ResizeMode;
         _savedTopmost = Topmost;
         _isFullScreen = true;
-        _savedFrameBackground = WindowFrame.Background;
-        WindowFrame.Background = Brushes.Black;
         var chrome = WindowChrome.GetWindowChrome(this);
         chrome.CaptionHeight = 0;
         chrome.ResizeBorderThickness = new Thickness(0);
@@ -855,6 +844,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         Topmost = true;
         WindowState = WindowState.Maximized;
         UpdateWindowFrame();
+        UpdateLocalFrame();
     }
 
     private void ExitFullScreen()
@@ -875,12 +865,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         FullScreenButton.IsChecked = false;
         _isFullScreen = false;
 
-        WindowFrame.Background = _savedFrameBackground;
         var chrome = WindowChrome.GetWindowChrome(this);
         chrome.CaptionHeight = IsFloatingMode ? 0 : 42;
         chrome.ResizeBorderThickness = new Thickness(6);
         WindowGlass.RemoveSystemButtons(this);
         UpdateWindowFrame();
+        UpdateLocalFrame();
     }
 
     // ---- Aspect ratio lock ----
@@ -970,6 +960,30 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         FloatingTopBar.Visibility = _controlsOn && IsFloatingMode ? Visibility.Visible : Visibility.Collapsed;
         CenterPlayOverlay.Visibility = _controlsOn && !_isPlaying && VideoPlayer.Source != null
             ? Visibility.Visible : Visibility.Collapsed;
+        UpdateLocalFrame();
+    }
+
+    // Same as YouTube: with the controls off only the video is left on screen
+    private void UpdateLocalFrame()
+    {
+        if (_youTube != null && _youTube.IsVisible) return;   // YouTube looks after the frame itself
+
+        var clean = VideoPlayer.Source != null && !IsFloatingMode && !_controlsOn;
+        var hidden = clean || _isFullScreen;
+        if (clean) CloseQueuePanel();
+
+        WindowFrame.Background = clean || IsFloatingMode ? Brushes.Transparent
+            : _isFullScreen ? Brushes.Black : _normalFrameBackground;
+
+        foreach (var part in new FrameworkElement[] { TopBar, Footer, SelectedFileText })
+        {
+            if (hidden) part.Visibility = Visibility.Collapsed;
+            else part.ClearValue(VisibilityProperty);
+        }
+
+        var bare = hidden || IsFloatingMode;
+        RootGrid.Margin = bare ? new Thickness(0) : new Thickness(20, 0, 20, 16);
+        WindowChrome.GetWindowChrome(this).CaptionHeight = bare ? 0 : 42;
     }
 
     // ---- Floating mode drag-to-move ----

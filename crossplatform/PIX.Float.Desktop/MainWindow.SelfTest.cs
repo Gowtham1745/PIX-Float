@@ -71,7 +71,7 @@ public partial class MainWindow
                 Check("click-through off", !_clickThrough);
                 ToggleMini();
                 await Wait(2);
-                Check("leave mini player", !_mini && !ControlBar.IsVisible && VideoImage.Opacity > 0.9);
+                Check("leave mini player", !_mini && !ControlBar.IsVisible);
                 Check("window size restored", Math.Abs(ClientSize.Width - normal.Width) < 5 && Math.Abs(ClientSize.Height - normal.Height) < 5);
                 FadeSlider.Value = 40;   // clearly visible in the screenshot
                 await Wait(1);

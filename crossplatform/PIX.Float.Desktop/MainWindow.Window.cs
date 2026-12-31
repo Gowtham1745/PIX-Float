@@ -42,7 +42,7 @@ public partial class MainWindow
         {
             _idle.Stop();
             if (_player?.IsPlaying != true) return;
-            if (WindowState == WindowState.FullScreen && !Controls.IsPointerOver) Controls.IsVisible = false;
+            if (WindowState == WindowState.FullScreen && !ControlBar.IsPointerOver) ControlBar.IsVisible = false;
             if (_mini && !MiniBar.IsPointerOver) MiniBar.IsVisible = false;
         };
         AddHandler(PointerMovedEvent, (_, _) => ShowControls(), RoutingStrategies.Tunnel);
@@ -63,7 +63,7 @@ public partial class MainWindow
 
     private void ShowControls()
     {
-        Controls.IsVisible = !_mini;
+        ControlBar.IsVisible = !_mini;
         MiniBar.IsVisible = _mini;
         _idle.Stop();
         _idle.Start();

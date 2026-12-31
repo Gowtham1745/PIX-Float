@@ -50,10 +50,10 @@ public partial class MainWindow
                 Check("resume position", _player.Time > 25000);
                 ToggleMini();
                 await Wait(2);
-                Check("mini player", _mini && !Controls.IsVisible && _player.IsPlaying);
+                Check("mini player", _mini && !ControlBar.IsVisible && _player.IsPlaying);
                 ToggleMini();
                 await Wait(2);
-                Check("leave mini player", !_mini && Controls.IsVisible);
+                Check("leave mini player", !_mini && ControlBar.IsVisible);
                 FadeSlider.Value = 40;   // clearly visible in the screenshot
                 await Wait(1);
             }

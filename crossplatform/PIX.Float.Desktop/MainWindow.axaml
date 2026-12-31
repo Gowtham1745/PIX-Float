@@ -4,7 +4,7 @@
         Title="PIX Float" Width="960" Height="600" MinWidth="640" MinHeight="360" Background="#0B0E14">
   <DockPanel>
     <!-- Controls stay outside the video, so nothing depends on drawing over it -->
-    <StackPanel x:Name="Controls" DockPanel.Dock="Bottom" Margin="12,6,12,10" Spacing="6">
+    <StackPanel x:Name="ControlBar" DockPanel.Dock="Bottom" Margin="12,6,12,10" Spacing="6">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <TextBlock x:Name="CurrentText" Text="00:00" VerticalAlignment="Center" />
         <Slider x:Name="Timeline" Grid.Column="1" Margin="10,0" Minimum="0" Maximum="1" ValueChanged="Timeline_Changed" />

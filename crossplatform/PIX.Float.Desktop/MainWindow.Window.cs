@@ -32,11 +32,13 @@ public partial class MainWindow
         Add("Show PIX Float", Restore);
         Add("Play / Pause", TogglePlayPause);
         Add("Mini player", () => { Restore(); ToggleMini(); });
+        Add("Click-through on / off", () => { Restore(); SetClickThrough(!_clickThrough); });
         Add("Quit", Close);
         _tray = new TrayIcon { Icon = icon, ToolTipText = "PIX Float", Menu = menu };
         _tray.Clicked += (_, _) => Restore();
         TrayIcon.SetIcons(Application.Current!, new TrayIcons { _tray });
-        Closed += (_, _) => { _idle.Stop(); _settle.Stop(); _tray?.Dispose(); };
+        Closed += (_, _) => { _idle.Stop(); _settle.Stop(); _tray?.Dispose(); _hook?.Dispose(); };
+        Opened += (_, _) => StartGlobalKeys();
 
         _idle.Tick += (_, _) =>
         {
@@ -72,6 +74,7 @@ public partial class MainWindow
     private void ToggleMini()
     {
         if (WindowState != WindowState.Normal) WindowState = WindowState.Normal;
+        if (_mini) SetClickThrough(false);
         _mini = !_mini;
         if (_mini)
         {
@@ -151,7 +154,13 @@ public partial class MainWindow
 
     private bool OnWindowKey(Key key, bool ctrl, bool alt)
     {
-        if (ctrl && alt && key == Key.H) QuickHide();
+        // When the global hook runs it already handles these two
+        if (ctrl && alt && key is Key.H or Key.T)
+        {
+            if (GlobalKeysWork) return true;
+            if (key == Key.H) QuickHide();
+            else SetClickThrough(!_clickThrough);
+        }
         else if (ctrl || alt) return false;
         else if (key == Key.P) ToggleMini();
         else if (key is Key.F or Key.F11) ToggleFullScreen();

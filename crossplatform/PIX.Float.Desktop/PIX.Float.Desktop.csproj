@@ -13,6 +13,7 @@
     <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
     <PackageReference Include="LibVLCSharp" Version="3.10.2" />
+    <PackageReference Include="SharpHook" Version="7.0.2" />
   </ItemGroup>
 
   <ItemGroup>

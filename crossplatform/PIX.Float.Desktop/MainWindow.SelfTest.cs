@@ -52,6 +52,11 @@ public partial class MainWindow
                 ToggleMini();
                 await Wait(2);
                 Check("mini player", _mini && !ControlBar.IsVisible && _player.IsPlaying);
+                SetClickThrough(true);
+                await Wait(1);
+                Check("click-through on", _clickThrough);
+                SetClickThrough(false);
+                Check("click-through off", !_clickThrough);
                 ToggleMini();
                 await Wait(2);
                 Check("leave mini player", !_mini && ControlBar.IsVisible);

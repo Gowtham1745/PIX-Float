@@ -596,14 +596,15 @@
     <!-- Bottom-left corner: the only part of a video that reacts to the mouse.
          The almost invisible fill lets Windows detect the pointer on a transparent window. -->
     <Style x:Key="CornerArea" TargetType="Grid">
-        <Setter Property="Width" Value="56"/>
-        <Setter Property="Height" Value="56"/>
+        <Setter Property="Width" Value="120"/>
+        <Setter Property="Height" Value="120"/>
+        <Setter Property="Panel.ZIndex" Value="100"/>
         <Setter Property="Background" Value="#01000000"/>
         <Setter Property="HorizontalAlignment" Value="Left"/>
         <Setter Property="VerticalAlignment" Value="Bottom"/>
     </Style>
 
-    <!-- Round controls on/off button, shown only while the pointer is in its corner -->
+    <!-- Round controls on/off button: faint so it can always be found, clear when the pointer is near -->
     <Style x:Key="CornerToggle" TargetType="ToggleButton">
         <Setter Property="Width" Value="28"/>
         <Setter Property="Height" Value="28"/>
@@ -612,7 +613,7 @@
         <Setter Property="VerticalAlignment" Value="Bottom"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Focusable" Value="False"/>
-        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="Opacity" Value="0.45"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">

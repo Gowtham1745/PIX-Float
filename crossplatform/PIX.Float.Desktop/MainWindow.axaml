@@ -2,24 +2,53 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vlc="clr-namespace:LibVLCSharp.Avalonia;assembly=LibVLCSharp.Avalonia"
         x:Class="PIX.Float.Desktop.MainWindow"
-        Title="PIX Float - playback test" Width="800" Height="500" Background="#0B0E14">
+        Title="PIX Float" Width="960" Height="600" MinWidth="640" MinHeight="360" Background="#0B0E14">
   <DockPanel>
-    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="12" Margin="12">
-      <Button Content="Open" Click="Open_Click" />
-      <Button Content="Play / Pause" Click="PlayPause_Click" />
-      <CheckBox x:Name="TopmostBox" Content="Always on top" IsCheckedChanged="Topmost_Changed" />
-      <TextBlock Text="Fade" VerticalAlignment="Center" />
-      <Slider x:Name="FadeSlider" Width="160" Minimum="10" Maximum="100" Value="100" ValueChanged="Fade_Changed" />
-      <TextBlock x:Name="StatusText" VerticalAlignment="Center" />
+    <!-- Controls stay outside the video, so nothing depends on drawing over it -->
+    <StackPanel DockPanel.Dock="Bottom" Margin="12,6,12,10" Spacing="6">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <TextBlock x:Name="CurrentText" Text="00:00" VerticalAlignment="Center" />
+        <Slider x:Name="Timeline" Grid.Column="1" Margin="10,0" Minimum="0" Maximum="1" ValueChanged="Timeline_Changed" />
+        <TextBlock x:Name="TotalText" Grid.Column="2" Text="00:00" VerticalAlignment="Center" />
+      </Grid>
+      <WrapPanel>
+        <Button Content="Open" Click="Open_Click" Margin="0,0,6,4" />
+        <Button Content="Prev" Click="Previous_Click" Margin="0,0,6,4" />
+        <Button Content="-10s" Click="Back_Click" Margin="0,0,6,4" />
+        <Button x:Name="PlayButton" Content="Play" MinWidth="64" Click="PlayPause_Click" Margin="0,0,6,4" />
+        <Button Content="Stop" Click="Stop_Click" Margin="0,0,6,4" />
+        <Button Content="+10s" Click="Forward_Click" Margin="0,0,6,4" />
+        <Button Content="Next" Click="Next_Click" Margin="0,0,12,4" />
+        <ToggleButton x:Name="MuteButton" Content="Mute" IsCheckedChanged="Mute_Changed" Margin="0,0,6,4" />
+        <Slider x:Name="VolumeSlider" Width="100" Minimum="0" Maximum="100" Value="100" ValueChanged="Volume_Changed" />
+        <TextBlock Text="Fade" VerticalAlignment="Center" Margin="12,0,6,0" />
+        <Slider x:Name="FadeSlider" Width="100" Minimum="10" Maximum="100" Value="100" ValueChanged="Fade_Changed" />
+        <ComboBox x:Name="SpeedBox" Margin="12,0,6,4" SelectionChanged="Speed_Changed" />
+        <Button x:Name="SubtitleButton" Content="CC" Click="Subtitle_Click" Margin="0,0,6,4" />
+        <ToggleButton x:Name="QueueButton" Content="Queue" IsCheckedChanged="Queue_Toggled" Margin="0,0,12,4" />
+        <CheckBox x:Name="TopmostBox" Content="Always on top" IsCheckedChanged="Topmost_Changed" />
+      </WrapPanel>
+      <TextBlock x:Name="StatusText" TextTrimming="CharacterEllipsis" />
     </StackPanel>
+
+    <DockPanel x:Name="QueuePanel" DockPanel.Dock="Right" Width="240" Margin="8" IsVisible="False">
+      <WrapPanel DockPanel.Dock="Bottom">
+        <Button Content="+ Add" Click="Add_Click" Margin="0,4,4,0" />
+        <Button Content="Remove" Click="Remove_Click" Margin="0,4,4,0" />
+        <Button Content="Up" Click="Up_Click" Margin="0,4,4,0" />
+        <Button Content="Down" Click="Down_Click" Margin="0,4,4,0" />
+        <Button Content="Clear" Click="Clear_Click" Margin="0,4,4,0" />
+      </WrapPanel>
+      <ListBox x:Name="QueueList" DoubleTapped="Queue_DoubleTapped" />
+    </DockPanel>
 
     <vlc:VideoView x:Name="Video">
       <!-- Content placed inside VideoView is drawn above the video -->
-      <Grid>
+      <Grid x:Name="Overlay" Background="Transparent">
         <Border x:Name="FadeOverlay" Background="Black" Opacity="0" IsHitTestVisible="False" />
-        <Border Background="#B4000000" CornerRadius="6" Padding="12,5" Margin="24"
-                HorizontalAlignment="Center" VerticalAlignment="Bottom">
-          <TextBlock Text="Subtitle overlay test" Foreground="White" FontSize="18" />
+        <Border x:Name="SubtitleBorder" Background="#B4000000" CornerRadius="6" Padding="12,5" Margin="24"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom" IsVisible="False" IsHitTestVisible="False">
+          <TextBlock x:Name="SubtitleText" Foreground="White" FontSize="18" TextWrapping="Wrap" TextAlignment="Center" />
         </Border>
       </Grid>
     </vlc:VideoView>

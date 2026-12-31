@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <Resource Include="pix-float-logo.png" />
+    <Resource Include="pix-float-mark.png" />
     <Resource Include="pix-float-logo.ico" />
   </ItemGroup>
 

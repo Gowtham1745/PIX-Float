@@ -596,8 +596,8 @@
     <!-- Bottom-left corner: the only part of a video that reacts to the mouse.
          The almost invisible fill lets Windows detect the pointer on a transparent window. -->
     <Style x:Key="CornerArea" TargetType="Grid">
-        <Setter Property="Width" Value="120"/>
-        <Setter Property="Height" Value="120"/>
+        <Setter Property="Width" Value="48"/>
+        <Setter Property="Height" Value="48"/>
         <Setter Property="Panel.ZIndex" Value="100"/>
         <Setter Property="Background" Value="#01000000"/>
         <Setter Property="HorizontalAlignment" Value="Left"/>
@@ -613,13 +613,14 @@
         <Setter Property="VerticalAlignment" Value="Bottom"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Focusable" Value="False"/>
-        <Setter Property="Opacity" Value="0.45"/>
+        <Setter Property="Opacity" Value="0.6"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
                     <Border x:Name="ring" CornerRadius="14" Background="#99000000"
                             BorderBrush="#66FFFFFF" BorderThickness="1">
-                        <Ellipse Width="8" Height="8" Fill="#F3F4F6"/>
+                        <Image Source="pix-float-mark.png" Width="16" Height="16" Margin="2,0,0,0"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">

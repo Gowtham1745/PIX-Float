@@ -1,4 +1,4 @@
-# Adds the tested Mac and Linux installers to an existing release.
+# Puts a "which file" table at the top of the release notes.
 # Runs only when this file changes, or when started by hand.
 name: Publish Mac and Linux downloads
 
@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: write
-  actions: read
 
 jobs:
   publish:
@@ -20,28 +19,21 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       TAG: v0.3.1
-      TESTED: f7f6ada45d6d3db73127acdd74daa7a86a5514f7
     steps:
-      - name: Get the tested installers
+      - name: Add the download table
         run: |
-          id=$(gh run list --workflow package.yml --commit "$TESTED" --status success --json databaseId -q '.[0].databaseId')
-          test -n "$id"
-          gh run download "$id" -n linux-deb -n mac-apple-silicon -n mac-intel -D files
-      - name: Add them to the release
-        run: |
-          gh release upload "$TAG" $(find files -name '*.deb' -o -name '*.dmg') --clobber
-          gh release view "$TAG" --json body -q .body > notes.md
-          if ! grep -q 'Mac and Linux (beta' notes.md; then
-            cat >> notes.md <<'NOTE'
+          gh release view "$TAG" --json body -q .body > old.md
+          if grep -q 'Which file should I download' old.md; then exit 0; fi
+          cat > notes.md <<'NOTE'
+          ## Which file should I download?
 
-          ## Mac and Linux (beta, version 0.4.0)
-          - Ubuntu 64-bit: the .deb file
-          - Mac with M1 or newer: the osx-arm64 .dmg
-          - Intel Mac: the osx-x64 .dmg
+          | Your computer | File |
+          |---|---|
+          | Windows | PIX-Float-Setup-0.3.1-x64.exe |
+          | Linux (Ubuntu), beta | pix-float_0.4.0_amd64.deb |
+          | Mac with M1 or newer, beta | PIX-Float-0.4.0-osx-arm64.dmg |
+          | Mac with Intel, beta | PIX-Float-0.4.0-osx-x64.dmg |
 
-          Passed automatic playback tests, but not yet tried by a person on a real Mac or Linux computer. YouTube is not included.
-          If a Mac blocks the app: System Settings > Privacy & Security > Open Anyway.
-          The source code downloads here are the Windows version; Mac and Linux code is on the cross-platform branch.
           NOTE
-            gh release edit "$TAG" --notes-file notes.md
-          fi
+          cat old.md >> notes.md
+          gh release edit "$TAG" --notes-file notes.md

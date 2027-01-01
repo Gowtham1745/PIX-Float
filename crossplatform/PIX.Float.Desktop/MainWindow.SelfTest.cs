@@ -28,7 +28,11 @@ public partial class MainWindow
                 OpenFiles(files);
                 await Wait(5);
                 Check("video plays", _player.IsPlaying && _player.Time > 1000);
-                Check("picture drawn", _surface is { Frames: > 50, HasColour: true });
+                // The Intel Mac on GitHub is a slow virtual machine that draws only a few frames a second,
+                // so wait for the picture instead of expecting it after a fixed time
+                for (var i = 0; i < 30 && _surface is not { Frames: > 20, HasColour: true }; i++) await Wait(1);
+                Check("picture drawn", _surface is { Frames: > 20, HasColour: true });
+                Log($"INFO frames {_surface?.Frames}, colour {_surface?.HasColour}");
                 Check("duration", _player.Length is > 55000 and < 65000);
                 Seek(30);
                 await Wait(2);

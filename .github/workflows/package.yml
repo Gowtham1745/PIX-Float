@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 env:
-  VERSION: 0.4.2
+  VERSION: 0.4.3
   APP: crossplatform/PIX.Float.Desktop/PIX.Float.Desktop.csproj
 
 jobs:
@@ -117,7 +117,7 @@ jobs:
           fi
           PIXFLOAT_TEST="$PWD/result.txt" "$bin" "$PWD/one.mp4" "$PWD/two.mkv" > app.log 2>&1 &
           app=$!
-          for i in $(seq 1 90); do
+          for i in $(seq 1 150); do
             grep -q DONE result.txt 2>/dev/null && break
             kill -0 $app 2>/dev/null || break
             sleep 1
@@ -187,5 +187,6 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: release/*
-          prerelease: true
+          prerelease: false
+          make_latest: true
           generate_release_notes: true

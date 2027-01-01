@@ -26,6 +26,12 @@ public partial class MainWindow
 
     private void LoadAppSettings()
     {
+        // Always open centred (see XAML), at a size that fits above the taskbar
+        var maxWidth = Math.Max(MinWidth, SystemParameters.WorkArea.Width * 0.9);
+        var maxHeight = Math.Max(MinHeight, SystemParameters.WorkArea.Height * 0.9);
+        Width = _desktopWidth = Math.Min(Width, maxWidth);
+        Height = _desktopHeight = Math.Min(Height, maxHeight);
+
         AppSettings? s;
         try
         {
@@ -40,21 +46,11 @@ public partial class MainWindow
 
         if (s.Width is double w && double.IsFinite(w) && w >= MinWidth && w <= SystemParameters.VirtualScreenWidth)
         {
-            Width = w;
-            _desktopWidth = w;
+            Width = _desktopWidth = Math.Min(w, maxWidth);
         }
         if (s.Height is double h && double.IsFinite(h) && h >= MinHeight && h <= SystemParameters.VirtualScreenHeight)
         {
-            Height = h;
-            _desktopHeight = h;
-        }
-
-        if (s.Left is double left && s.Top is double top && double.IsFinite(left) && double.IsFinite(top)
-            && IsPositionOnScreen(left, top, Width, Height))
-        {
-            WindowStartupLocation = WindowStartupLocation.Manual;
-            Left = left;
-            Top = top;
+            Height = _desktopHeight = Math.Min(h, maxHeight);
         }
 
         if (s.FadePercent is int fade)
@@ -132,18 +128,5 @@ public partial class MainWindow
         {
             // Do not block exit if settings cannot be written
         }
-    }
-
-    private static bool IsPositionOnScreen(double left, double top, double width, double height)
-    {
-        var vl = SystemParameters.VirtualScreenLeft;
-        var vt = SystemParameters.VirtualScreenTop;
-        var vr = vl + SystemParameters.VirtualScreenWidth;
-        var vb = vt + SystemParameters.VirtualScreenHeight;
-
-        // Require at least a grab-able corner inside the virtual desktop
-        var visibleX = Math.Min(left + width, vr) - Math.Max(left, vl);
-        var visibleY = Math.Min(top + height, vb) - Math.Max(top, vt);
-        return visibleX >= 80 && visibleY >= 40 && top >= vt - 10 && top < vb - 40;
     }
 }

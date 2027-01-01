@@ -38,6 +38,23 @@
 ---
 
 ## Overview
+<img width="1080" height="1350" alt="PIX-Float-1 (1)" src="https://github.com/user-attachments/assets/83b7f21e-86ea-4b87-8ada-2749878b589b" />
+<img width="1080" height="1350" alt="PIX-Float-3 (1)" src="https://github.com/user-attachments/assets/519b955a-6cd1-40ce-8ba5-9236e95ba17c" /><img width="1080" height="1350" alt="PIX-Float-4 (1)" src="https://github.com/user-attachments/assets/9c9ececa-8f98-4d4a-a780-dd2fb1cad6ab" />
+<img width="1080" height="1350" alt="PIX-Float-5 (1)" src="https://github.com/user-attachments/assets/fc215958-662b-4aca-985e-4d2d55846011" />
+<img width="1080" height="1350" alt="PIX-Float-6 (1)" src="https://github.com/user-attachments/assets/cbd9c28e-2096-4492-9f8d-2dbf5d7c995f" />
+<img width="1080" height="1350" alt="PIX-Float-7 (1)" src="https://github.com/user-attachments/assets/193318a3-2f8c-46a3-a34e-a1ad03979fcb" />
+<img width="1080" height="1350" alt="PIX-Float-2 (1)" src="https://github.com/user-attachments/assets/90122691-34f8-4d94-b846-6acfbc72a05c" />
+## See what it can do
+
+- Click through the mini player and keep working
+- Fade the video and see your work behind it
+- Controls stay hidden until you press one small button
+- The mini player stays out of Alt+Tab
+- Ctrl+Alt+H hides it instantly
+
+*Animated illustrations of the Windows version.*
+
+https://github.com/user-attachments/assets/80e733d1-5ebb-4968-94ac-b6fb2da5a72f
 
 **PIX Float** is a Windows desktop media player designed to make local media convenient to watch while working, browsing, studying, or creating.
 

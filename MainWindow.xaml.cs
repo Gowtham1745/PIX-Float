@@ -123,6 +123,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         InitQueueUi();
+        InitSettingsUi();
         InitSubtitlesAndSpeedUi();
         if (_splashDone) return;
 
@@ -214,6 +215,31 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void Close_Click(object sender, RoutedEventArgs e)
     {
         Close();
+    }
+
+    private void FloatingHome_Click(object sender, RoutedEventArgs e)
+    {
+        ReturnToHome();
+    }
+
+    private void ReturnToHome()
+    {
+        CloseSettingsPanel();
+        CloseQueuePanel();
+
+        if (_youTube is { IsVisible: true })
+        {
+            _youTube.Leave();
+        }
+
+        if (VideoPlayer.Source != null || IsFloatingMode)
+        {
+            CloseMedia();
+        }
+        else
+        {
+            ShowEmptyState();
+        }
     }
 
     private void Window_StateChanged(object? sender, EventArgs e)

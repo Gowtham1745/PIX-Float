@@ -68,6 +68,7 @@ public partial class MainWindow
 
     private void OpenYouTube()
     {
+        CloseSettingsPanel();
         CloseQueuePanel();
         DisableClickThrough();
         if (VideoPlayer.Source != null) Stop_Click(this, new RoutedEventArgs());

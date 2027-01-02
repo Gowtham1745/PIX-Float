@@ -517,6 +517,8 @@
                                 <ToggleButton x:Name="FloatingRatioButton" Content="{StaticResource Icon.Lock}"
                                               ToolTip="Lock aspect ratio" Click="AspectRatioLock_Click"
                                               Style="{StaticResource IconToggle}"/>
+                                <Button x:Name="FloatingHomeButton" Content="{StaticResource Icon.Home}" Click="FloatingHome_Click"
+                                                ToolTip="Back to Home" Style="{StaticResource IconButton}"/>
                                 <Button x:Name="FloatingDesktopButton" Content="{StaticResource Icon.Desktop}" Click="ModeToggle_Click"
                                                 ToolTip="Back to desktop mode" Style="{StaticResource IconButton}"/>
                                 <Button x:Name="FloatingHideButton" Content="{StaticResource Icon.Minimize}" Click="Hide_Click"
